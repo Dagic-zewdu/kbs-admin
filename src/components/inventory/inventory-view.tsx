@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Boxes, Loader2, Printer, ScanBarcode, Search, X } from "lucide-react";
 import Link from "next/link";
@@ -75,6 +75,7 @@ export function InventoryView() {
   const settings = useGetSettingsQuery().data?.data;
   const search = useDebouncedValue(searchText.trim());
   const { data, isLoading, isFetching, error } = useListInventoryQuery({ page, limit, search, filter });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   const pageItems = result?.items ?? [];
   const isPageChosen = pageItems.length > 0 && pageItems.every((item) => selected.has(item.id));

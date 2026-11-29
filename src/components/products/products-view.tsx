@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Loader2, Package, Plus, Search } from "lucide-react";
 import Link from "next/link";
@@ -76,6 +76,7 @@ export function ProductsView() {
   const search = useDebouncedValue(searchText.trim());
   const categories = useListCategoriesQuery();
   const { data, isLoading, isFetching, error } = useListProductsQuery({ page, limit, search, status, categoryId, sort });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   const isFiltered = Boolean(search) || status !== "all" || Boolean(categoryId);
   const items = result?.items ?? [];

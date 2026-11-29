@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Bike, ChevronRight, Loader2, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +22,7 @@ export function DeliveriesView() {
   const [filter, setFilter] = useState<Filter>("open");
   const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: 20 });
   const { data, isLoading, isFetching, error } = useListDeliveriesQuery({ page, limit, status: filter });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   const counts = result?.counts;
   const openCount = counts ? counts.pending + counts.on_the_way + counts.failed : null;

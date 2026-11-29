@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
-import { useEffect } from "react";
 import { PAGE_SIZES } from "@/hooks/use-page-params";
 
 interface PaginationProps {
@@ -21,10 +20,6 @@ export function Pagination({ page, totalPages, total, limit, onPageChange, onLim
   const firstItem = total === 0 ? 0 : (page - 1) * limit + 1;
   const lastItem = Math.min(page * limit, total);
 
-  // A page past the end (fewer items now, or an old link): go to the last one
-  useEffect(() => {
-    if (total > 0 && page > lastPage) onPageChange(lastPage);
-  }, [page, lastPage, total, onPageChange]);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-4 py-3 text-sm text-gray-600">

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Globe2, Loader2, Lock, Mail, MapPin, Pencil, Phone, Power, Trash2, User, Wallet } from "lucide-react";
 import Link from "next/link";
@@ -303,6 +303,7 @@ function Details({ supplier }: { supplier: SupplierWithMoney }) {
 function Deliveries({ id, onPay }: { id: string; onPay: (delivery: SupplierDelivery) => void }) {
   const { page, limit, setPage, setLimit } = usePageParams({ prefix: "deliveries", defaultLimit: 20 });
   const { data, isLoading, error } = useListSupplierDeliveriesQuery({ id, page, limit });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   if (isLoading) return <Loader2 className="mx-auto my-10 size-5 animate-spin text-brand-600" aria-label="Loading" />;
   if (!result) return <p className="px-4 py-8 text-center text-sm text-red-600">{getErrorMessage(error)}</p>;
@@ -342,6 +343,7 @@ function Deliveries({ id, onPay }: { id: string; onPay: (delivery: SupplierDeliv
 function Payments({ id, onRemove }: { id: string; onRemove: (payment: SupplierPayment) => void }) {
   const { page, limit, setPage, setLimit } = usePageParams({ prefix: "payments", defaultLimit: 20 });
   const { data, isLoading, error } = useListSupplierPaymentsQuery({ id, page, limit });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   if (isLoading) return <Loader2 className="mx-auto my-10 size-5 animate-spin text-brand-600" aria-label="Loading" />;
   if (!result) return <p className="px-4 py-8 text-center text-sm text-red-600">{getErrorMessage(error)}</p>;

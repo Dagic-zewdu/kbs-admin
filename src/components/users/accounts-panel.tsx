@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import { Info, Loader2, Search, Users } from "lucide-react";
 import { useState } from "react";
 import { Pagination } from "@/components/ui/pagination";
@@ -31,6 +31,7 @@ export function AccountsPanel({ group }: { group: AccountGroup }) {
   const search = useDebouncedValue(searchText.trim());
 
   const { data, isLoading, isFetching, error } = useListAccountsQuery({ group, page, limit, search, status });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
 
   // Any new search / filter starts again from page 1

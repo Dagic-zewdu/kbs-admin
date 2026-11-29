@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -116,6 +116,7 @@ export function HandinDialog({ deliverer, onClose, onDone }: { deliverer: Delive
 export function DelivererDeliveries({ delivererId }: { delivererId: string }) {
   const { page, limit, setPage, setLimit } = usePageParams({ prefix: "deliveries", defaultLimit: 20 });
   const { data, isLoading, error } = useListDeliveriesQuery({ page, limit, status: "all", delivererId });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   if (isLoading) return <Loader2 className="mx-auto my-10 size-5 animate-spin text-brand-600" aria-label="Loading" />;
   if (!result) return <p className="px-4 py-8 text-center text-sm text-red-600">{getErrorMessage(error)}</p>;
@@ -149,6 +150,7 @@ export function DelivererMoneyHistory({ delivererId, onRemoved }: { delivererId:
   const { page, limit, setPage, setLimit } = usePageParams({ prefix: "money", defaultLimit: 20 });
   const [removing, setRemoving] = useState<DelivererMoneyEntry | null>(null);
   const { data, isLoading, error } = useListDelivererMoneyQuery({ id: delivererId, page, limit });
+  useKeepPageInRange(page, data?.data, setPage);
   const [remove, removeState] = useRemoveDelivererMoneyMutation();
   const result = data?.data;
   if (isLoading) return <Loader2 className="mx-auto my-10 size-5 animate-spin text-brand-600" aria-label="Loading" />;

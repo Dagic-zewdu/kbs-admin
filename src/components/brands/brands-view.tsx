@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import { Loader2, Plus, Search, Tag } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -28,6 +28,7 @@ export function BrandsView() {
   const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const search = useDebouncedValue(searchText.trim());
   const { data, isLoading, isFetching, error } = useListBrandsQuery({ page, limit, search, addedBy, sort, includeInactive: true });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   const isFiltered = Boolean(search) || addedBy !== "all";
 

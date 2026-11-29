@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Bike, ChevronRight, Eye, Loader2, Plus, Printer, Search, ShoppingBag, Undo2 } from "lucide-react";
 import Link from "next/link";
@@ -93,6 +93,7 @@ export function SalesView() {
     paymentStatus: paymentStatus || undefined,
     deliveryStatus: delivery || undefined,
   });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   const reset = () => setPage(1);
 

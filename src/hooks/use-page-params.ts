@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 /** Page sizes offered under every list */
 export const PAGE_SIZES = [10, 20, 50, 100];
@@ -43,4 +43,13 @@ export function usePageParams({ prefix = "", defaultLimit = 20 }: { prefix?: str
   const setLimit = useCallback((value: number) => update({ [limitKey]: value === defaultLimit ? null : value, [pageKey]: null }), [update, limitKey, pageKey, defaultLimit]);
 
   return { page, limit, setPage, setLimit };
+}
+
+/** A page past the end (old link, fewer items now) goes to the last page, also when that page shows nothing */
+export function useKeepPageInRange(page: number, result: { total: number; totalPages: number } | undefined, setPage: (page: number) => void) {
+  useEffect(() => {
+    if (!result || result.total === 0) return;
+    const last = Math.max(result.totalPages, 1);
+    if (page > last) setPage(last);
+  }, [page, result, setPage]);
 }

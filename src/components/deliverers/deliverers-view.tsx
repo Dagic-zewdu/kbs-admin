@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Bike, Building2, ChevronRight, Loader2, Phone, Plus, Search } from "lucide-react";
 import Link from "next/link";
@@ -46,6 +46,7 @@ export function DeliverersView() {
   const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const search = useDebouncedValue(searchText.trim());
   const { data, isLoading, isFetching, error } = useListDeliverersQuery({ page, limit, search, status, type });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   const isFiltered = Boolean(search) || status !== "active" || type !== "all";
 

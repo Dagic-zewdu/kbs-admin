@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageParams } from "@/hooks/use-page-params";
+import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { ChevronRight, Globe2, Loader2, Phone, Plus, Search, Truck } from "lucide-react";
 import Link from "next/link";
@@ -37,6 +37,7 @@ export function SuppliersView() {
   const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const search = useDebouncedValue(searchText.trim());
   const { data, isLoading, isFetching, error } = useListSuppliersQuery({ page, limit, search, filter });
+  useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
 
   const createButton = (
