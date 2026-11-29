@@ -1,6 +1,6 @@
 "use client";
 
-import { Field, inputClasses } from "@/components/inventory/field";
+import { Combobox } from "@/components/ui/combobox";
 import { useListPaymentMethodsQuery } from "@/store/api/settings.api";
 import { methodTypeLabels, type MethodType, type PaymentMethodOption } from "@/types/company-lists";
 
@@ -13,28 +13,31 @@ export const useMethods = () => {
   return { methods, isLoading, cash: methods.find((method) => method.key === "cash") ?? methods[0] ?? null };
 };
 
-/** Paid by: cash, wallets and banks the company switched on in Settings, grouped */
+/** Paid by: cash, wallets and banks the company switched on in Settings, grouped and searchable */
 export function MethodSelect({ value, onChange, label = "Paid by" }: { value: string; onChange: (methodId: string) => void; label?: string }) {
   const { methods, isLoading } = useMethods();
+  const options = GROUPS.flatMap((type) =>
+    methods
+      .filter((method) => method.type === type)
+      .map((method) => ({
+        value: method.id,
+        label: method.name,
+        group: methodTypeLabels[type],
+        description: accountLine(method) ?? undefined,
+        keywords: method.accountNumber ?? "",
+      })),
+  );
   return (
-    <Field label={label} isRequired>
-      <select value={value} onChange={(event) => onChange(event.target.value)} disabled={isLoading} className={inputClasses}>
-        {!value && <option value="">{isLoading ? "Loading…" : "Choose"}</option>}
-        {GROUPS.map((type) => {
-          const group = methods.filter((method) => method.type === type);
-          if (!group.length) return null;
-          return (
-            <optgroup key={type} label={methodTypeLabels[type]}>
-              {group.map((method) => (
-                <option key={method.id} value={method.id}>
-                  {method.name}
-                </option>
-              ))}
-            </optgroup>
-          );
-        })}
-      </select>
-    </Field>
+    <Combobox
+      label={label}
+      isRequired
+      value={value || null}
+      onChange={(methodId) => methodId && onChange(methodId)}
+      options={options}
+      isLoading={isLoading}
+      searchPlaceholder="Search Telebirr, CBE…"
+      emptyText="No such method. Add it in Settings → Payment methods."
+    />
   );
 }
 

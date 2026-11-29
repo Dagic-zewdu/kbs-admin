@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Field, inputClasses } from "@/components/inventory/field";
 import { FormDialog } from "@/components/inventory/form-dialog";
 import { MethodSelect, useMethods } from "@/components/company-lists/method-select";
+import { Combobox } from "@/components/ui/combobox";
 import { getErrorMessage } from "@/lib/api-error";
 import { todayInShop } from "@/lib/labels";
 import { decimalText } from "@/lib/numbers";
@@ -18,7 +19,6 @@ import {
 } from "@/store/api/expenses.api";
 import { expenseKindLabels, type Expense, type ExpenseKind } from "@/types/expense";
 
-const NEW_TYPE = "__new__";
 const MAX_PHOTO = 5 * 1024 * 1024;
 
 /** Record or change an expense: date, type (or a new one), amount, business or owner's own, paid by, note and receipt photo */
@@ -29,7 +29,6 @@ export function ExpenseDialog({ expense, onClose, onDone }: { expense: Expense |
   const [spentOn, setSpentOn] = useState(expense?.spentOn ?? todayInShop());
   const [chosenType, setTypeId] = useState(expense?.type.id ?? "");
   const typeId = chosenType || types[0]?.id || "";
-  const [newType, setNewType] = useState("");
   const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
   const [kind, setKind] = useState<ExpenseKind>(expense?.kind ?? "business");
   const [chosenMethod, setMethod] = useState(expense?.method?.id ?? "");
@@ -38,28 +37,19 @@ export function ExpenseDialog({ expense, onClose, onDone }: { expense: Expense |
   const [receipt, setReceipt] = useState<{ id: string; url: string } | null>(expense?.receipt ?? null);
   const [localError, setLocalError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const [createType, createTypeState] = useCreateExpenseTypeMutation();
+  const [createType] = useCreateExpenseTypeMutation();
   const [upload, uploadState] = useUploadExpenseReceiptMutation();
   const [create, createState] = useCreateExpenseMutation();
   const [update, updateState] = useUpdateExpenseMutation();
-  const isAddingType = chosenType === NEW_TYPE;
 
-  const addType = async () => {
-    const name = newType.trim();
-    if (!name) return setLocalError("Enter the new type's name.");
+  /** "Create …" in the type list: adds it for the company and selects it */
+  const addType = async (name: string) => {
     const result = await createType(name);
-    if (result.data) {
-      setTypeId(result.data.data.id);
-      setNewType("");
-      setLocalError("");
-    } else {
-      // Already a type: choose it
-      const existing = (result.error as { data?: { error?: { id?: string } } } | undefined)?.data?.error?.id;
-      if (existing && types.some((type) => type.id === existing)) {
-        setTypeId(existing);
-        setNewType("");
-      }
-    }
+    if (result.data) return result.data.data.id;
+    // Already a type (maybe hidden): choose it when it's in the list
+    const existing = (result.error as { data?: { error?: { id?: string } } } | undefined)?.data?.error?.id;
+    if (existing && types.some((type) => type.id === existing)) return existing;
+    throw new Error(getErrorMessage(result.error));
   };
 
   const pickPhoto = async (file?: File) => {
@@ -73,7 +63,6 @@ export function ExpenseDialog({ expense, onClose, onDone }: { expense: Expense |
 
   const submit = async () => {
     const value = Number(amount);
-    if (isAddingType) return setLocalError("Add the new type first, or choose one.");
     if (!typeId) return setLocalError("Choose the type.");
     if (!(value > 0)) return setLocalError("Enter the amount.");
     if (spentOn > todayInShop()) return setLocalError("The date is in the future.");
@@ -87,22 +76,27 @@ export function ExpenseDialog({ expense, onClose, onDone }: { expense: Expense |
       title={expense ? "Edit expense" : "Add an expense"}
       submitLabel={expense ? "Save" : "Add expense"}
       isLoading={createState.isLoading || updateState.isLoading}
-      error={localError || getErrorMessage(createState.error || updateState.error || createTypeState.error || uploadState.error)}
+      error={localError || getErrorMessage(createState.error || updateState.error || uploadState.error)}
       onSubmit={submit}
       onClose={onClose}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Type" isRequired>
-          <select value={chosenType === NEW_TYPE ? NEW_TYPE : typeId} onChange={(event) => (setTypeId(event.target.value), setLocalError(""))} className={inputClasses}>
-            {types.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.name}
-              </option>
-            ))}
-            {expense && !types.some((type) => type.id === expense.type.id) && <option value={expense.type.id}>{expense.type.name ?? "Hidden type"}</option>}
-            <option value={NEW_TYPE}>+ Add a new type…</option>
-          </select>
-        </Field>
+        <Combobox
+          label="Type"
+          isRequired
+          value={typeId || null}
+          onChange={(value) => (setTypeId(value ?? ""), setLocalError(""))}
+          options={[
+            ...types.map((type) => ({ value: type.id, label: type.name })),
+            ...(expense && !types.some((type) => type.id === expense.type.id)
+              ? [{ value: expense.type.id, label: expense.type.name ?? "Hidden type", description: "Hidden in Settings" }]
+              : []),
+          ]}
+          searchable
+          searchPlaceholder="Search types"
+          onCreate={addType}
+          createLabel={(name) => `Add “${name}” as a new type`}
+        />
         <Field label="Amount, ETB" isRequired>
           <input
             inputMode="decimal"
@@ -113,36 +107,6 @@ export function ExpenseDialog({ expense, onClose, onDone }: { expense: Expense |
           />
         </Field>
       </div>
-      {chosenType === NEW_TYPE && (
-        <div className="flex items-end gap-2 rounded-lg bg-brand-50 p-3">
-          <div className="flex-1">
-            <Field label="New type">
-              <input
-                value={newType}
-                maxLength={60}
-                autoFocus
-                placeholder="Rent"
-                onChange={(event) => setNewType(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    addType();
-                  }
-                }}
-                className={inputClasses}
-              />
-            </Field>
-          </div>
-          <button
-            type="button"
-            onClick={addType}
-            disabled={createTypeState.isLoading}
-            className="inline-flex h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:h-10"
-          >
-            {createTypeState.isLoading ? <Loader2 className="size-4 animate-spin" aria-label="Adding" /> : "Add"}
-          </button>
-        </div>
-      )}
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium text-gray-700">For</legend>
         <div className="flex flex-wrap gap-2">

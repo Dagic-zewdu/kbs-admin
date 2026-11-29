@@ -13,6 +13,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { formatDay, formatPrice, todayInShop } from "@/lib/labels";
 import { useDeleteExpenseMutation, useGetNetProfitQuery, useListExpenseTypesQuery, useListExpensesQuery } from "@/store/api/expenses.api";
 import { expenseKindLabels, type Expense } from "@/types/expense";
+import { Combobox } from "@/components/ui/combobox";
 import { ExpenseDialog } from "./expense-dialog";
 
 type Range = "today" | "yesterday" | "month" | "custom" | "all";
@@ -55,7 +56,7 @@ function Stat({ label, value, tone, hint }: { label: string; value: string; tone
 export function ExpensesView() {
   const [range, setRange] = useState<Range>("today");
   const [custom, setCustom] = useState({ from: "", to: "" });
-  const [typeId, setTypeId] = useState("");
+  const [typeIds, setTypeIds] = useState<string[]>([]);
   const [kind, setKind] = useState<"all" | "business" | "owner">("all");
   const [searchText, setSearchText] = useState("");
   const [editing, setEditing] = useState<Expense | null | "new">(null);
@@ -64,7 +65,15 @@ export function ExpensesView() {
   const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: 20 });
   const search = useDebouncedValue(searchText.trim());
   const { from, to } = rangeOf(range, custom);
-  const { data, isLoading, isFetching, error } = useListExpensesQuery({ page, limit, from, to, typeId: typeId || undefined, kind, search: search || undefined });
+  const { data, isLoading, isFetching, error } = useListExpensesQuery({
+    page,
+    limit,
+    from,
+    to,
+    typeId: typeIds.length ? typeIds.join(",") : undefined,
+    kind,
+    search: search || undefined,
+  });
   useKeepPageInRange(page, data?.data, setPage);
   // "All": from the first day there could be sales
   const net = useGetNetProfitQuery({ from: from ?? "2020-01-01", to: to ?? todayInShop() }, { refetchOnMountOrArgChange: true });
@@ -72,7 +81,7 @@ export function ExpensesView() {
   const [remove, removeState] = useDeleteExpenseMutation();
   const result = data?.data;
   const profit = net.data?.data;
-  const filtersOn = Boolean(typeId) || kind !== "all" || Boolean(search);
+  const filtersOn = typeIds.length > 0 || kind !== "all" || Boolean(search);
   const resetPage = () => setPage(1);
 
   const addButton = (
@@ -161,30 +170,29 @@ export function ExpensesView() {
             className="h-11 w-full rounded-lg border border-gray-300 bg-white pr-3 pl-9 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none sm:h-10"
           />
         </label>
-        <select
-          value={typeId}
-          onChange={(event) => (setTypeId(event.target.value), resetPage())}
-          aria-label="Type"
-          className="h-11 rounded-lg border border-gray-300 bg-white px-3 text-sm sm:h-10"
-        >
-          <option value="">Every type</option>
-          {typesData?.data.map((type) => (
-            <option key={type.id} value={type.id}>
-              {type.name}
-              {type.isActive ? "" : " (hidden)"}
-            </option>
-          ))}
-        </select>
-        <select
+        <Combobox
+          multiple
+          ariaLabel="Types"
+          className="sm:w-56"
+          value={typeIds}
+          onChange={(value) => (setTypeIds(value), resetPage())}
+          allLabel="Every type"
+          clearable
+          searchPlaceholder="Search types"
+          options={(typesData?.data ?? []).map((type) => ({ value: type.id, label: type.name, description: type.isActive ? undefined : "Hidden" }))}
+        />
+        <Combobox
+          ariaLabel="For"
+          className="sm:w-52"
           value={kind}
-          onChange={(event) => (setKind(event.target.value as typeof kind), resetPage())}
-          aria-label="For"
-          className="h-11 rounded-lg border border-gray-300 bg-white px-3 text-sm sm:h-10"
-        >
-          <option value="all">Business and owner</option>
-          <option value="business">Business only</option>
-          <option value="owner">Owner&apos;s own only</option>
-        </select>
+          onChange={(value) => (setKind((value ?? "all") as typeof kind), resetPage())}
+          searchable={false}
+          options={[
+            { value: "all", label: "Business and owner" },
+            { value: "business", label: "Business only" },
+            { value: "owner", label: "Owner's own only" },
+          ]}
+        />
       </div>
 
       <section className="relative overflow-hidden rounded-xl border border-gray-200 bg-white">
