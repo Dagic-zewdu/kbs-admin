@@ -15,6 +15,7 @@ import { useGetSettingsQuery, useUpdateSettingsMutation } from "@/store/api/sett
 import { useAppSelector } from "@/store/hooks";
 import type { CompanySettings } from "@/types/settings";
 import { ChannelsSettings, PaymentMethodsSettings, ReceiptSettings } from "./company-lists-settings";
+import { ExpenseTypesSettings, TitheSettings } from "./expense-settings";
 
 const EXAMPLE_PRICE = 1000;
 
@@ -31,6 +32,8 @@ export function SettingsView() {
       <ReceiptSettings saved={data.data} canEdit={canEdit} />
       <ChannelsSettings canEdit={canEdit} />
       <PaymentMethodsSettings canEdit={canEdit} />
+      <ExpenseTypesSettings canEdit={canEdit} />
+      <TitheSettings saved={data.data} canEdit={canEdit} />
     </div>
   );
 }

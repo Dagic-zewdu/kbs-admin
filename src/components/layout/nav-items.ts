@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Church,
   Bike,
   Boxes,
   FolderTree,
@@ -12,6 +13,7 @@ import {
   Tag,
   Truck,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -51,6 +53,13 @@ export const navSections: NavSection[] = [
       { label: "Deliverers", href: "/deliverers", icon: Bike },
       { label: "Discounts", href: "/discounts", icon: Percent, comingSoon: true },
       { label: "Reports", href: "/reports", icon: BarChart3, comingSoon: true },
+    ],
+  },
+  {
+    title: "Money",
+    items: [
+      { label: "Expenses", href: "/expenses", icon: Wallet },
+      { label: "Tithe (Asrat)", href: "/tithe", icon: Church },
     ],
   },
   {

@@ -37,3 +37,6 @@ export const nowLocalInput = () => {
 
 /** A date-time field value typed in Ethiopian time, sent with its +03:00 */
 export const localInputToIso = (value: string) => (value ? `${value}:00+03:00` : null);
+
+/** Today's date in Ethiopia (YYYY-MM-DD), whatever the device's time zone */
+export const todayInShop = () => new Intl.DateTimeFormat("en-CA", { timeZone: SHOP_TIME_ZONE }).format(new Date());

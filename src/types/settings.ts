@@ -7,4 +7,10 @@ export interface CompanySettings {
   /** Print the receipt by itself when a sale is completed. Off by default */
   receiptAutoPrint: boolean;
   receiptPaper: "80mm" | "a4";
+  /** Give a tithe (Asrat) of each day's sales profit */
+  titheEnabled: boolean;
+  /** Percent of the day's sales profit */
+  titheRate: number;
+  /** Days before it owe no tithe */
+  titheStartDate: string | null;
 }

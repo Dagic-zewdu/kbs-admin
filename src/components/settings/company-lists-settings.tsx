@@ -35,7 +35,7 @@ const move = <T extends { id: string }>(list: T[], index: number, by: -1 | 1) =>
 };
 
 /** A switch that reads like one */
-function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
+export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
       type="button"
