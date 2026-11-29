@@ -117,6 +117,7 @@ export function Combobox(props: ComboboxProps) {
 
   const close = useCallback((focusButton = true) => {
     setIsOpen(false);
+    setPosition(null);
     setQuery("");
     setCreateError("");
     if (focusButton) triggerRef.current?.focus();
@@ -156,9 +157,11 @@ export function Combobox(props: ComboboxProps) {
     return () => document.removeEventListener("pointerdown", closeOutside);
   }, [isOpen, close]);
 
+  // Focus the search once the list is on screen (it appears after it's placed)
+  const isShown = isOpen && position !== null;
   useEffect(() => {
-    if (isOpen) (searchRef.current ?? listRef.current)?.focus();
-  }, [isOpen]);
+    if (isShown) (searchRef.current ?? listRef.current)?.focus();
+  }, [isShown]);
 
   // Keep the active row in view
   useEffect(() => {
@@ -257,7 +260,14 @@ export function Combobox(props: ComboboxProps) {
           disabled={disabled}
           onClick={() => (isOpen ? close() : open())}
           onKeyDown={(event) => {
-            if (!isOpen && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            const isLetter = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey && (isOpen || event.key !== " ");
+            if (searchable && isLetter) {
+              // Typing on the dropdown goes into its search, even before the search box has focus
+              event.preventDefault();
+              if (!isOpen) open();
+              setQuery((current) => current + event.key);
+              setActive(0);
+            } else if (!isOpen && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
               event.preventDefault();
               open();
             }
