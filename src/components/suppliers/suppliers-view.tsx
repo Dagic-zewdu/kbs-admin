@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { ChevronRight, Globe2, Loader2, Phone, Plus, Search, Truck } from "lucide-react";
 import Link from "next/link";
@@ -33,13 +34,16 @@ export function SuppliersView() {
   const deleted = params.get("deleted");
   const [searchText, setSearchText] = useState("");
   const [filter, setFilter] = useState<SupplierFilter>("all");
-  const [page, setPage] = useState(1);
+  const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const search = useDebouncedValue(searchText.trim());
-  const { data, isLoading, isFetching, error } = useListSuppliersQuery({ page, limit: PAGE_SIZE, search, filter });
+  const { data, isLoading, isFetching, error } = useListSuppliersQuery({ page, limit, search, filter });
   const result = data?.data;
 
   const createButton = (
-    <Link href="/suppliers/new" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700 sm:h-10">
+    <Link
+      href="/suppliers/new"
+      className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700 sm:h-10"
+    >
       <Plus className="size-4" aria-hidden /> Add supplier
     </Link>
   );
@@ -163,7 +167,7 @@ export function SuppliersView() {
                 </li>
               ))}
             </ul>
-            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
           </>
         )}
       </section>

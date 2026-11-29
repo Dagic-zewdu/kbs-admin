@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Globe2, Loader2, Lock, Mail, MapPin, Pencil, Phone, Power, Trash2, User, Wallet } from "lucide-react";
 import Link from "next/link";
@@ -121,7 +122,10 @@ export function SupplierView({ id }: { id: string }) {
               role="tab"
               aria-selected={tab === item}
               onClick={() => setTab(item)}
-              className={clsx("min-h-11 border-b-2 px-3 text-sm font-medium", tab === item ? "border-brand-600 text-brand-700" : "border-transparent text-gray-500 hover:text-gray-800")}
+              className={clsx(
+                "min-h-11 border-b-2 px-3 text-sm font-medium",
+                tab === item ? "border-brand-600 text-brand-700" : "border-transparent text-gray-500 hover:text-gray-800",
+              )}
             >
               {item === "deliveries" ? "Deliveries" : "Payments"}
             </button>
@@ -160,7 +164,8 @@ export function SupplierView({ id }: { id: string }) {
           }}
           onPay={async (payment) => {
             const result = await paySupplier({ id, ...payment });
-            if (result.data) done(`${formatPrice(payment.amount)} paid, for ${result.data.data.deliveriesPaid} ${result.data.data.deliveriesPaid === 1 ? "delivery" : "deliveries"}.`);
+            if (result.data)
+              done(`${formatPrice(payment.amount)} paid, for ${result.data.data.deliveriesPaid} ${result.data.data.deliveriesPaid === 1 ? "delivery" : "deliveries"}.`);
           }}
         />
       )}
@@ -296,12 +301,13 @@ function Details({ supplier }: { supplier: SupplierWithMoney }) {
 }
 
 function Deliveries({ id, onPay }: { id: string; onPay: (delivery: SupplierDelivery) => void }) {
-  const [page, setPage] = useState(1);
-  const { data, isLoading, error } = useListSupplierDeliveriesQuery({ id, page, limit: 20 });
+  const { page, limit, setPage, setLimit } = usePageParams({ prefix: "deliveries", defaultLimit: 20 });
+  const { data, isLoading, error } = useListSupplierDeliveriesQuery({ id, page, limit });
   const result = data?.data;
   if (isLoading) return <Loader2 className="mx-auto my-10 size-5 animate-spin text-brand-600" aria-label="Loading" />;
   if (!result) return <p className="px-4 py-8 text-center text-sm text-red-600">{getErrorMessage(error)}</p>;
-  if (!result.items.length) return <p className="px-4 py-8 text-center text-sm text-gray-500">No stock was received from this supplier yet. Choose it when you add stock to a product.</p>;
+  if (!result.items.length)
+    return <p className="px-4 py-8 text-center text-sm text-gray-500">No stock was received from this supplier yet. Choose it when you add stock to a product.</p>;
   return (
     <>
       <ul className="divide-y divide-gray-100">
@@ -328,14 +334,14 @@ function Deliveries({ id, onPay }: { id: string; onPay: (delivery: SupplierDeliv
           </li>
         ))}
       </ul>
-      <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+      <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
     </>
   );
 }
 
 function Payments({ id, onRemove }: { id: string; onRemove: (payment: SupplierPayment) => void }) {
-  const [page, setPage] = useState(1);
-  const { data, isLoading, error } = useListSupplierPaymentsQuery({ id, page, limit: 20 });
+  const { page, limit, setPage, setLimit } = usePageParams({ prefix: "payments", defaultLimit: 20 });
+  const { data, isLoading, error } = useListSupplierPaymentsQuery({ id, page, limit });
   const result = data?.data;
   if (isLoading) return <Loader2 className="mx-auto my-10 size-5 animate-spin text-brand-600" aria-label="Loading" />;
   if (!result) return <p className="px-4 py-8 text-center text-sm text-red-600">{getErrorMessage(error)}</p>;
@@ -350,18 +356,28 @@ function Payments({ id, onRemove }: { id: string; onRemove: (payment: SupplierPa
                 {formatPrice(payment.amount)} <span className="font-normal text-gray-500">· {payment.method.name}</span>
               </p>
               <p className="break-words text-xs text-gray-500">
-                {[formatDay(payment.paidOn), payment.delivery.productName && `for ${payment.delivery.productName}${payment.delivery.variationName ? ` · ${payment.delivery.variationName}` : ""}`, payment.by, payment.note]
+                {[
+                  formatDay(payment.paidOn),
+                  payment.delivery.productName && `for ${payment.delivery.productName}${payment.delivery.variationName ? ` · ${payment.delivery.variationName}` : ""}`,
+                  payment.by,
+                  payment.note,
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
             </div>
-            <button type="button" onClick={() => onRemove(payment)} aria-label="Remove this payment" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-700">
+            <button
+              type="button"
+              onClick={() => onRemove(payment)}
+              aria-label="Remove this payment"
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-700"
+            >
               <Trash2 className="size-4" aria-hidden />
             </button>
           </li>
         ))}
       </ul>
-      <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+      <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
     </>
   );
 }

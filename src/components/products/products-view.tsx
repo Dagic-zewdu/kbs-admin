@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Loader2, Package, Plus, Search } from "lucide-react";
 import Link from "next/link";
@@ -22,13 +23,10 @@ import { ProductActions } from "./product-actions";
 import { ProductStatusBadge, statusLabels } from "./product-labels";
 
 const PAGE_SIZE = 20;
-const fieldClasses =
-  "h-11 w-full rounded-lg border border-gray-300 bg-white text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100";
+const fieldClasses = "h-11 w-full rounded-lg border border-gray-300 bg-white text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100";
 
 function MainPhoto({ product, className }: { product: ProductSummary; className: string }) {
-  return (
-    <FadeImage src={product.mainPhotoUrl} className={`rounded-lg border border-gray-200 ${className}`} />
-  );
+  return <FadeImage src={product.mainPhotoUrl} className={`rounded-lg border border-gray-200 ${className}`} />;
 }
 
 const priceText = ({ priceFrom, priceTo }: ProductSummary) =>
@@ -71,13 +69,13 @@ export function ProductsView() {
   const [status, setStatus] = useState<ListProductsRequest["status"]>("all");
   const [categoryId, setCategoryId] = useState("");
   const [sort, setSort] = useState<ListProductsRequest["sort"]>("newest");
-  const [page, setPage] = useState(1);
+  const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   // Selection is per page: it clears when the page or the filters change
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [failed, setFailed] = useState<BulkProductsResult["failed"]>([]);
   const search = useDebouncedValue(searchText.trim());
   const categories = useListCategoriesQuery();
-  const { data, isLoading, isFetching, error } = useListProductsQuery({ page, limit: PAGE_SIZE, search, status, categoryId, sort });
+  const { data, isLoading, isFetching, error } = useListProductsQuery({ page, limit, search, status, categoryId, sort });
   const result = data?.data;
   const isFiltered = Boolean(search) || status !== "all" || Boolean(categoryId);
   const items = result?.items ?? [];
@@ -97,9 +95,7 @@ export function ProductsView() {
     clearSelection();
   };
 
-  const actions = (product: ProductSummary) => (
-    <ProductActions product={product} onDone={setNotice} onDeleted={(name) => setNotice(`${name} was deleted.`)} />
-  );
+  const actions = (product: ProductSummary) => <ProductActions product={product} onDone={setNotice} onDeleted={(name) => setNotice(`${name} was deleted.`)} />;
 
   const createButton = (
     <Link
@@ -112,18 +108,20 @@ export function ProductsView() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PageHeader title="Products" description="Your company's products. Other companies can't see them." actions={
+      <PageHeader
+        title="Products"
+        description="Your company's products. Other companies can't see them."
+        actions={
           <>
             <QuickScan />
             {createButton}
           </>
-        } />
+        }
+      />
       {notice && <Alert type="success">{notice}</Alert>}
       {failed.length > 0 && (
         <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
-          <p className="font-medium">
-            {failed.length === 1 ? "1 product wasn't changed" : `${failed.length} products weren't changed`} (still selected):
-          </p>
+          <p className="font-medium">{failed.length === 1 ? "1 product wasn't changed" : `${failed.length} products weren't changed`} (still selected):</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {failed.map((item) => (
               <li key={item.id}>
@@ -282,7 +280,13 @@ export function ProductsView() {
                       )}
                     >
                       <td className="py-3 pl-4">
-                        <input type="checkbox" checked={selectedIds.has(product.id)} onChange={() => toggle(product.id)} aria-label={`Select ${product.name}`} className={checkboxClasses} />
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(product.id)}
+                          onChange={() => toggle(product.id)}
+                          aria-label={`Select ${product.name}`}
+                          className={checkboxClasses}
+                        />
                       </td>
                       <td className="max-w-64 px-4 py-3">
                         <Link href={`/products/${product.id}`} className="flex items-center gap-3">
@@ -314,7 +318,7 @@ export function ProductsView() {
                 </tbody>
               </table>
             </div>
-            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={changePage} />
+            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={changePage} onLimitChange={setLimit} />
           </>
         )}
       </section>

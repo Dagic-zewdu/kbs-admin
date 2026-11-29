@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Boxes, Loader2, Printer, ScanBarcode, Search, X } from "lucide-react";
 import Link from "next/link";
@@ -32,11 +33,7 @@ function OnHand({ item }: { item: InventoryItem }) {
   const { onHand, expired } = item.stock;
   return (
     <span>
-      <span
-        className={clsx("font-semibold", onHand === 0 ? "text-red-700" : onHand <= item.lowStockLevel ? "text-amber-700" : "text-gray-900")}
-      >
-        {onHand}
-      </span>
+      <span className={clsx("font-semibold", onHand === 0 ? "text-red-700" : onHand <= item.lowStockLevel ? "text-amber-700" : "text-gray-900")}>{onHand}</span>
       {onHand === 0 ? <span className="text-red-700"> out</span> : onHand <= item.lowStockLevel && <span className="text-amber-700"> low</span>}
       {expired > 0 && <span className="block text-xs text-red-700">{expired} expired</span>}
     </span>
@@ -70,14 +67,14 @@ const title = (item: InventoryItem) => (item.name ? `${item.product.name} · ${i
 export function InventoryView() {
   const [searchText, setSearchText] = useState("");
   const [filter, setFilter] = useState<InventoryFilter>("all");
-  const [page, setPage] = useState(1);
+  const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const [isScanning, setIsScanning] = useState(false);
   // Kept while changing page, search or filter, so labels of several pages print together
   const [selected, setSelected] = useState<Map<string, InventoryItem>>(new Map());
   const [isPrinting, setIsPrinting] = useState(false);
   const settings = useGetSettingsQuery().data?.data;
   const search = useDebouncedValue(searchText.trim());
-  const { data, isLoading, isFetching, error } = useListInventoryQuery({ page, limit: PAGE_SIZE, search, filter });
+  const { data, isLoading, isFetching, error } = useListInventoryQuery({ page, limit, search, filter });
   const result = data?.data;
   const pageItems = result?.items ?? [];
   const isPageChosen = pageItems.length > 0 && pageItems.every((item) => selected.has(item.id));
@@ -151,9 +148,7 @@ export function InventoryView() {
         {result && result.items.length === 0 && (
           <div className="flex flex-col items-center px-4 py-14 text-center">
             <Boxes className="size-8 text-brand-300" aria-hidden />
-            <p className="mt-3 text-sm font-medium text-gray-800">
-              {search || filter !== "all" ? "Nothing matches" : "No products yet"}
-            </p>
+            <p className="mt-3 text-sm font-medium text-gray-800">{search || filter !== "all" ? "Nothing matches" : "No products yet"}</p>
           </div>
         )}
         {result && result.items.length > 0 && (
@@ -215,7 +210,7 @@ export function InventoryView() {
                 </tbody>
               </table>
             </div>
-            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
           </>
         )}
       </section>
@@ -223,14 +218,23 @@ export function InventoryView() {
       {selected.size > 0 && (
         // Above the phone's bottom menu
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 lg:bottom-6 lg:pl-64">
-          <div role="region" aria-label="Chosen products" className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-gray-900 py-2 pl-4 pr-2 text-sm text-white shadow-xl">
+          <div
+            role="region"
+            aria-label="Chosen products"
+            className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-gray-900 py-2 pl-4 pr-2 text-sm text-white shadow-xl"
+          >
             <span className="whitespace-nowrap">
               <strong className="font-semibold">{selected.size}</strong> chosen{selected.size >= MAX_SELECTED && ` (at most ${MAX_SELECTED})`}
             </span>
             <Button type="button" onClick={() => setIsPrinting(true)} className="ml-2">
               <Printer className="size-4" aria-hidden /> Print labels
             </Button>
-            <button type="button" onClick={() => setSelected(new Map())} aria-label="Clear the choice" className="flex size-10 items-center justify-center rounded-lg hover:bg-white/10">
+            <button
+              type="button"
+              onClick={() => setSelected(new Map())}
+              aria-label="Clear the choice"
+              className="flex size-10 items-center justify-center rounded-lg hover:bg-white/10"
+            >
               <X className="size-4" />
             </button>
           </div>

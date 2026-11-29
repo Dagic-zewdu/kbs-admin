@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Bike, Building2, ChevronRight, Loader2, Phone, Plus, Search } from "lucide-react";
 import Link from "next/link";
@@ -42,14 +43,17 @@ export function DeliverersView() {
   const [searchText, setSearchText] = useState("");
   const [status, setStatus] = useState<DelivererStatusFilter>("active");
   const [type, setType] = useState<"all" | DelivererType>("all");
-  const [page, setPage] = useState(1);
+  const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const search = useDebouncedValue(searchText.trim());
-  const { data, isLoading, isFetching, error } = useListDeliverersQuery({ page, limit: PAGE_SIZE, search, status, type });
+  const { data, isLoading, isFetching, error } = useListDeliverersQuery({ page, limit, search, status, type });
   const result = data?.data;
   const isFiltered = Boolean(search) || status !== "active" || type !== "all";
 
   const createButton = (
-    <Link href="/deliverers/new" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700 sm:h-10">
+    <Link
+      href="/deliverers/new"
+      className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700 sm:h-10"
+    >
       <Plus className="size-4" aria-hidden /> Add deliverer
     </Link>
   );
@@ -66,7 +70,9 @@ export function DeliverersView() {
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-4">
           <dt className="text-xs text-gray-500">Customer cash they hold</dt>
-          <dd className={clsx("mt-1 text-lg font-semibold", result?.summary.cashHeld ? "text-amber-800" : "text-gray-900")}>{result ? formatPrice(result.summary.cashHeld) : "…"}</dd>
+          <dd className={clsx("mt-1 text-lg font-semibold", result?.summary.cashHeld ? "text-amber-800" : "text-gray-900")}>
+            {result ? formatPrice(result.summary.cashHeld) : "…"}
+          </dd>
         </div>
         <div className="col-span-2 rounded-xl border border-gray-200 bg-white p-4 sm:col-span-1">
           <dt className="text-xs text-gray-500">Open deliveries</dt>
@@ -184,7 +190,7 @@ export function DeliverersView() {
                 );
               })}
             </ul>
-            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
           </>
         )}
       </section>

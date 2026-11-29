@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Bike, ChevronRight, Eye, Loader2, Plus, Printer, Search, ShoppingBag, Undo2 } from "lucide-react";
 import Link from "next/link";
@@ -54,7 +55,8 @@ const chip = (isOn: boolean) =>
 const selectClasses = "h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none";
 
 /** Still open, and not on its way (that one is reverted when it comes back) */
-const canRevert = (sale: SaleListItem) => (sale.status === "completed" || sale.status === "partly_returned") && sale.delivery?.status !== "on_the_way" && sale.delivery?.status !== "returned";
+const canRevert = (sale: SaleListItem) =>
+  (sale.status === "completed" || sale.status === "partly_returned") && sale.delivery?.status !== "on_the_way" && sale.delivery?.status !== "returned";
 
 /** Every sale, newest first, with what was sold, paid and earned */
 export function SalesView() {
@@ -68,14 +70,22 @@ export function SalesView() {
   const [status, setStatus] = useState<SaleStatus | "">("completed");
   const [paymentStatus, setPaymentStatus] = useState<SalePaymentStatus | "">("");
   const [delivery, setDelivery] = useState<SalesQuery["deliveryStatus"] | "">("");
-  const [page, setPage] = useState(1);
+  const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const search = useDebouncedValue(searchText.trim());
 
   const dates =
-    period === "today" ? { from: today(), to: today() } : period === "week" ? { from: daysAgo(6), to: today() } : period === "month" ? { from: daysAgo(29), to: today() } : period === "custom" ? range : {};
+    period === "today"
+      ? { from: today(), to: today() }
+      : period === "week"
+        ? { from: daysAgo(6), to: today() }
+        : period === "month"
+          ? { from: daysAgo(29), to: today() }
+          : period === "custom"
+            ? range
+            : {};
   const { data, isLoading, isFetching, error } = useListSalesQuery({
     page,
-    limit: PAGE_SIZE,
+    limit,
     search,
     ...dates,
     channelId: channel || undefined,
@@ -147,9 +157,24 @@ export function SalesView() {
         </div>
         {period === "custom" && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <input type="date" value={range.from} max={range.to} onChange={(event) => setRange({ ...range, from: event.target.value })} aria-label="From" className={selectClasses} />
+            <input
+              type="date"
+              value={range.from}
+              max={range.to}
+              onChange={(event) => setRange({ ...range, from: event.target.value })}
+              aria-label="From"
+              className={selectClasses}
+            />
             <span className="text-gray-500">to</span>
-            <input type="date" value={range.to} min={range.from} max={today()} onChange={(event) => setRange({ ...range, to: event.target.value })} aria-label="To" className={selectClasses} />
+            <input
+              type="date"
+              value={range.to}
+              min={range.from}
+              max={today()}
+              onChange={(event) => setRange({ ...range, to: event.target.value })}
+              aria-label="To"
+              className={selectClasses}
+            />
           </div>
         )}
         <div className="flex flex-wrap gap-2">
@@ -168,14 +193,24 @@ export function SalesView() {
               </option>
             ))}
           </select>
-          <select value={paymentStatus} onChange={(event) => (setPaymentStatus(event.target.value as SalePaymentStatus | ""), reset())} aria-label="Payment" className={selectClasses}>
+          <select
+            value={paymentStatus}
+            onChange={(event) => (setPaymentStatus(event.target.value as SalePaymentStatus | ""), reset())}
+            aria-label="Payment"
+            className={selectClasses}
+          >
             {paymentFilters.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
               </option>
             ))}
           </select>
-          <select value={delivery} onChange={(event) => (setDelivery(event.target.value as SalesQuery["deliveryStatus"] | ""), reset())} aria-label="Delivery" className={selectClasses}>
+          <select
+            value={delivery}
+            onChange={(event) => (setDelivery(event.target.value as SalesQuery["deliveryStatus"] | ""), reset())}
+            aria-label="Delivery"
+            className={selectClasses}
+          >
             <option value="">Pickup and delivery</option>
             <option value="none">Pickup only</option>
             <option value="pending">Delivery pending</option>
@@ -299,21 +334,38 @@ export function SalesView() {
                       <td className="px-3 py-3 text-right tabular-nums">{sale.units}</td>
                       <td className="px-3 py-3 text-right font-medium whitespace-nowrap text-gray-900 tabular-nums">{formatPrice(sale.money.total)}</td>
                       <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">{formatPrice(sale.money.paid)}</td>
-                      <td className={clsx("px-3 py-3 text-right whitespace-nowrap tabular-nums", sale.money.toRefund > 0 ? "text-violet-800" : sale.money.left > 0 ? "text-amber-800" : "")}>
+                      <td
+                        className={clsx(
+                          "px-3 py-3 text-right whitespace-nowrap tabular-nums",
+                          sale.money.toRefund > 0 ? "text-violet-800" : sale.money.left > 0 ? "text-amber-800" : "",
+                        )}
+                      >
                         {sale.money.toRefund > 0 ? `−${formatPrice(sale.money.toRefund)}` : formatPrice(sale.money.left)}
                       </td>
                       <td className="px-3 py-3">
                         <PaymentStatusBadge status={sale.money.paymentStatus} />
                       </td>
                       <td className="px-3 py-3">{sale.delivery ? <DeliveryStatusBadge status={sale.delivery.status} /> : <span className="text-xs text-gray-500">Pickup</span>}</td>
-                      <td className={clsx("px-3 py-3 text-right whitespace-nowrap tabular-nums", sale.money.profit < 0 ? "text-red-700" : "text-emerald-700")}>{formatPrice(sale.money.profit)}</td>
+                      <td className={clsx("px-3 py-3 text-right whitespace-nowrap tabular-nums", sale.money.profit < 0 ? "text-red-700" : "text-emerald-700")}>
+                        {formatPrice(sale.money.profit)}
+                      </td>
                       <td className="px-3 py-3 text-gray-600">{sale.seller?.name ?? "—"}</td>
                       <td className="sticky right-0 bg-white px-4 py-3 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]">
                         <div className="flex justify-end gap-1">
-                          <Link href={`/sales/${sale.id}`} aria-label={`View ${sale.code}`} title="View" className="flex size-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900">
+                          <Link
+                            href={`/sales/${sale.id}`}
+                            aria-label={`View ${sale.code}`}
+                            title="View"
+                            className="flex size-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                          >
                             <Eye className="size-4" aria-hidden />
                           </Link>
-                          <Link href={`/sales/${sale.id}/receipt`} aria-label={`Receipt of ${sale.code}`} title="Receipt" className="flex size-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900">
+                          <Link
+                            href={`/sales/${sale.id}/receipt`}
+                            aria-label={`Receipt of ${sale.code}`}
+                            title="Receipt"
+                            className="flex size-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                          >
                             <Printer className="size-4" aria-hidden />
                           </Link>
                           <button
@@ -333,7 +385,7 @@ export function SalesView() {
                 </tbody>
               </table>
             </div>
-            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
           </>
         )}
       </section>

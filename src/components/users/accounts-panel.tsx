@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageParams } from "@/hooks/use-page-params";
 import { Info, Loader2, Search, Users } from "lucide-react";
 import { useState } from "react";
 import { Pagination } from "@/components/ui/pagination";
@@ -26,10 +27,10 @@ export function AccountsPanel({ group }: { group: AccountGroup }) {
 
   const [searchText, setSearchText] = useState("");
   const [status, setStatus] = useState<AccountStatusFilter>("all");
-  const [page, setPage] = useState(1);
+  const { page, limit, setPage, setLimit } = usePageParams({ prefix: group, defaultLimit: PAGE_SIZE });
   const search = useDebouncedValue(searchText.trim());
 
-  const { data, isLoading, isFetching, error } = useListAccountsQuery({ group, page, limit: PAGE_SIZE, search, status });
+  const { data, isLoading, isFetching, error } = useListAccountsQuery({ group, page, limit, search, status });
   const result = data?.data;
 
   // Any new search / filter starts again from page 1
@@ -77,9 +78,7 @@ export function AccountsPanel({ group }: { group: AccountGroup }) {
       </div>
 
       <section className="relative overflow-hidden rounded-xl border border-gray-200 bg-white">
-        {isFetching && !isLoading && (
-          <Loader2 className="absolute right-3 top-3 size-4 animate-spin text-brand-500" aria-label="Updating" />
-        )}
+        {isFetching && !isLoading && <Loader2 className="absolute right-3 top-3 size-4 animate-spin text-brand-500" aria-label="Updating" />}
 
         {isLoading && (
           <div className="flex justify-center py-16">
@@ -100,7 +99,7 @@ export function AccountsPanel({ group }: { group: AccountGroup }) {
         {result && result.items.length > 0 && (
           <>
             <AccountsTable group={group} accounts={result.items} currentUserId={currentUser.id} canChangeStatus={isSuperAdmin} />
-            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
           </>
         )}
       </section>

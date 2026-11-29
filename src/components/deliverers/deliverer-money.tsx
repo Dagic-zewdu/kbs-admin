@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -113,8 +114,8 @@ export function HandinDialog({ deliverer, onClose, onDone }: { deliverer: Delive
 
 /** Their trips, newest first */
 export function DelivererDeliveries({ delivererId }: { delivererId: string }) {
-  const [page, setPage] = useState(1);
-  const { data, isLoading, error } = useListDeliveriesQuery({ page, limit: 20, status: "all", delivererId });
+  const { page, limit, setPage, setLimit } = usePageParams({ prefix: "deliveries", defaultLimit: 20 });
+  const { data, isLoading, error } = useListDeliveriesQuery({ page, limit, status: "all", delivererId });
   const result = data?.data;
   if (isLoading) return <Loader2 className="mx-auto my-10 size-5 animate-spin text-brand-600" aria-label="Loading" />;
   if (!result) return <p className="px-4 py-8 text-center text-sm text-red-600">{getErrorMessage(error)}</p>;
@@ -138,16 +139,16 @@ export function DelivererDeliveries({ delivererId }: { delivererId: string }) {
           </li>
         ))}
       </ul>
-      <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+      <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
     </>
   );
 }
 
 /** Fees paid, cash handed in and collected, newest first */
 export function DelivererMoneyHistory({ delivererId, onRemoved }: { delivererId: string; onRemoved: (message: string) => void }) {
-  const [page, setPage] = useState(1);
+  const { page, limit, setPage, setLimit } = usePageParams({ prefix: "money", defaultLimit: 20 });
   const [removing, setRemoving] = useState<DelivererMoneyEntry | null>(null);
-  const { data, isLoading, error } = useListDelivererMoneyQuery({ id: delivererId, page, limit: 20 });
+  const { data, isLoading, error } = useListDelivererMoneyQuery({ id: delivererId, page, limit });
   const [remove, removeState] = useRemoveDelivererMoneyMutation();
   const result = data?.data;
   if (isLoading) return <Loader2 className="mx-auto my-10 size-5 animate-spin text-brand-600" aria-label="Loading" />;
@@ -176,19 +177,28 @@ export function DelivererMoneyHistory({ delivererId, onRemoved }: { delivererId:
               </p>
             </div>
             {entry.kind !== "collected" && (
-              <button type="button" onClick={() => setRemoving(entry)} aria-label="Remove" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-700">
+              <button
+                type="button"
+                onClick={() => setRemoving(entry)}
+                aria-label="Remove"
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-700"
+              >
                 <Trash2 className="size-4" aria-hidden />
               </button>
             )}
           </li>
         ))}
       </ul>
-      <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+      <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
       <ConfirmDialog
         open={Boolean(removing)}
         tone="danger"
         title="Remove this entry?"
-        description={removing ? `${moneyKindLabels[removing.kind]} ${formatPrice(removing.amount)} on ${formatDay(removing.date)}. Only for one entered by mistake. It stays in the activity log.` : ""}
+        description={
+          removing
+            ? `${moneyKindLabels[removing.kind]} ${formatPrice(removing.amount)} on ${formatDay(removing.date)}. Only for one entered by mistake. It stays in the activity log.`
+            : ""
+        }
         confirmLabel="Remove"
         isLoading={removeState.isLoading}
         error={getErrorMessage(removeState.error) || undefined}

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageParams } from "@/hooks/use-page-params";
 import { Loader2, Plus, Search, Tag } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -13,31 +14,25 @@ import { useListBrandsQuery, type ListBrandsRequest } from "@/store/api/brands.a
 import { BrandsTable } from "./brands-table";
 
 const PAGE_SIZE = 20;
-const fieldClasses =
-  "h-11 w-full rounded-lg border border-gray-300 bg-white text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100";
+const fieldClasses = "h-11 w-full rounded-lg border border-gray-300 bg-white text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100";
 
 /** The shared brands in a table */
 export function BrandsView() {
   const params = useSearchParams();
   const created = params.get("created");
   const saved = params.get("saved");
-  const [notice, setNotice] = useState(
-    created ? `${created} was created. Every company can use it now.` : saved ? `${saved} was saved.` : "",
-  );
+  const [notice, setNotice] = useState(created ? `${created} was created. Every company can use it now.` : saved ? `${saved} was saved.` : "");
   const [searchText, setSearchText] = useState("");
   const [addedBy, setAddedBy] = useState<NonNullable<ListBrandsRequest["addedBy"]>>("all");
   const [sort, setSort] = useState<NonNullable<ListBrandsRequest["sort"]>>("name");
-  const [page, setPage] = useState(1);
+  const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const search = useDebouncedValue(searchText.trim());
-  const { data, isLoading, isFetching, error } = useListBrandsQuery({ page, limit: PAGE_SIZE, search, addedBy, sort, includeInactive: true });
+  const { data, isLoading, isFetching, error } = useListBrandsQuery({ page, limit, search, addedBy, sort, includeInactive: true });
   const result = data?.data;
   const isFiltered = Boolean(search) || addedBy !== "all";
 
   const createButton = (
-    <Link
-      href="/brands/new"
-      className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700 sm:h-10"
-    >
+    <Link href="/brands/new" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700 sm:h-10">
       <Plus className="size-4" aria-hidden /> Create brand
     </Link>
   );
@@ -102,7 +97,7 @@ export function BrandsView() {
         {result && result.items.length > 0 && (
           <>
             <BrandsTable brands={result.items} onDone={setNotice} />
-            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} />
+            <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
           </>
         )}
       </section>
