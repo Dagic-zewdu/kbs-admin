@@ -2,9 +2,10 @@
 
 import clsx from "clsx";
 import { Globe2, Loader2, Phone, Plus, Search, Truck, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useCallback, useRef, useState } from "react";
 import { FormDialog } from "@/components/inventory/form-dialog";
 import { RequiredMark } from "@/components/ui/required-mark";
+import { useCloseOutside } from "@/hooks/use-close-outside";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getErrorMessage } from "@/lib/api-error";
 import { useCreateSupplierMutation, useSearchSuppliersQuery } from "@/store/api/suppliers.api";
@@ -28,6 +29,8 @@ export function SupplierSelect({ value, onChange }: SupplierSelectProps) {
   const inputId = useId();
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const closeList = useCallback(() => setIsOpen(false), []);
+  useCloseOutside(rootRef, isOpen, closeList);
 
   const choose = (supplier: Supplier) => {
     onChange(supplier);
@@ -49,7 +52,9 @@ export function SupplierSelect({ value, onChange }: SupplierSelectProps) {
           <span className="min-w-0 flex-1 text-sm">
             <span className="block truncate font-medium text-gray-900">{value.name}</span>
             <span className="block truncate text-gray-500">
-              {[value.phones[0]?.phone, value.country, value.createdBy === "company" && "Shared", value.createdBy === "platform" && "From the platform"].filter(Boolean).join(" · ")}
+              {[value.phones[0]?.phone, value.country, value.createdBy === "company" && "Shared", value.createdBy === "platform" && "From the platform"]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
           </span>
           <button type="button" onClick={() => onChange(null)} className="min-h-9 shrink-0 rounded-lg px-2.5 text-sm font-medium text-brand-700 hover:bg-brand-50">
@@ -64,8 +69,8 @@ export function SupplierSelect({ value, onChange }: SupplierSelectProps) {
     <div
       ref={rootRef}
       className="relative space-y-1.5"
-      onBlur={(event) => {
-        if (!rootRef.current?.contains(event.relatedTarget as Node)) setIsOpen(false);
+      onKeyDown={(event) => {
+        if (event.key === "Escape" || event.key === "Tab") setIsOpen(false);
       }}
     >
       <label htmlFor={inputId} className="block text-sm font-medium text-gray-700">
@@ -108,6 +113,7 @@ export function SupplierSelect({ value, onChange }: SupplierSelectProps) {
               key={supplier.id}
               type="button"
               role="option"
+              onMouseDown={(event) => event.preventDefault()}
               aria-selected={false}
               onClick={() => choose(supplier)}
               className="flex w-full items-start gap-3 px-3 py-2.5 text-left text-sm hover:bg-brand-50 focus:bg-brand-50 focus:outline-none"
@@ -132,13 +138,25 @@ export function SupplierSelect({ value, onChange }: SupplierSelectProps) {
               setCreating(text.trim());
               setIsOpen(false);
             }}
-            className={clsx("flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-brand-700 hover:bg-brand-50 focus:bg-brand-50 focus:outline-none", found.length > 0 && "border-t border-gray-100")}
+            className={clsx(
+              "flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-brand-700 hover:bg-brand-50 focus:bg-brand-50 focus:outline-none",
+              found.length > 0 && "border-t border-gray-100",
+            )}
           >
             <Plus className="size-4" aria-hidden /> {text.trim() ? `Create supplier “${text.trim()}”` : "Create a new supplier"}
           </button>
         </div>
       )}
-      {creating !== null && <CreateSupplierDialog name={creating} onClose={() => setCreating(null)} onCreated={(supplier) => { setCreating(null); choose(supplier); }} />}
+      {creating !== null && (
+        <CreateSupplierDialog
+          name={creating}
+          onClose={() => setCreating(null)}
+          onCreated={(supplier) => {
+            setCreating(null);
+            choose(supplier);
+          }}
+        />
+      )}
     </div>
   );
 }

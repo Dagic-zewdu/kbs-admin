@@ -123,7 +123,7 @@ export function DeliveryPaymentFields({ value, onChange, quantity, unitCost }: D
             </Field>
           )}
           {value.paymentStatus !== "unpaid" && (
-            <MethodSelect value={value.paymentMethodId} onChange={(paymentMethodId) => onChange({ paymentMethodId })} />
+            <MethodSelect isRequired={false} value={value.paymentMethodId} onChange={(paymentMethodId) => onChange({ paymentMethodId })} />
           )}
           {value.paymentStatus !== "paid" && (
             <Field label="Pay the rest by (optional)">

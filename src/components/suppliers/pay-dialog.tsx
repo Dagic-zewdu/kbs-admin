@@ -6,7 +6,7 @@ import { FormDialog } from "@/components/inventory/form-dialog";
 import { getErrorMessage } from "@/lib/api-error";
 import { formatPrice } from "@/lib/labels";
 import { decimalText } from "@/lib/numbers";
-import { MethodSelect, useMethods } from "@/components/company-lists/method-select";
+import { MethodSelect } from "@/components/company-lists/method-select";
 import type { PaymentInput } from "@/types/supplier";
 
 export const todayText = () => new Intl.DateTimeFormat("en-CA").format(new Date());
@@ -26,9 +26,7 @@ interface PayDialogProps {
 export function PayDialog({ title, owed, hint, isLoading, error, onPay, onClose }: PayDialogProps) {
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState(todayText);
-  const { cash } = useMethods();
-  const [chosenMethod, setMethod] = useState("");
-  const methodId = chosenMethod || cash?.id || "";
+  const [methodId, setMethod] = useState("");
   const [note, setNote] = useState("");
   const [localError, setLocalError] = useState("");
 
@@ -38,8 +36,7 @@ export function PayDialog({ title, owed, hint, isLoading, error, onPay, onClose 
     if (value > owed) return setLocalError(`You owe ${formatPrice(owed)}. The amount can't be more.`);
     if (paidOn > todayText()) return setLocalError("The payment date is in the future.");
     setLocalError("");
-    if (!methodId) return setLocalError("Choose how it was paid.");
-    onPay({ amount: value, paidOn: paidOn || null, methodId, note: note.trim() || null });
+    onPay({ amount: value, paidOn: paidOn || null, methodId: methodId || undefined, note: note.trim() || null });
   };
 
   return (
@@ -62,7 +59,11 @@ export function PayDialog({ title, owed, hint, isLoading, error, onPay, onClose 
               placeholder="5000"
               className={inputClasses}
             />
-            <button type="button" onClick={() => setAmount(String(owed))} className="shrink-0 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:border-brand-300 hover:bg-brand-50">
+            <button
+              type="button"
+              onClick={() => setAmount(String(owed))}
+              className="shrink-0 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:border-brand-300 hover:bg-brand-50"
+            >
               All
             </button>
           </div>
@@ -70,7 +71,7 @@ export function PayDialog({ title, owed, hint, isLoading, error, onPay, onClose 
         <Field label="Paid on" isRequired>
           <input type="date" value={paidOn} max={todayText()} onChange={(event) => setPaidOn(event.target.value)} className={inputClasses} />
         </Field>
-        <MethodSelect value={methodId} onChange={setMethod} />
+        <MethodSelect isRequired={false} value={methodId} onChange={setMethod} />
         <Field label="Note (optional)">
           <input value={note} maxLength={300} onChange={(event) => setNote(event.target.value)} placeholder="Receipt 1043" className={inputClasses} />
         </Field>

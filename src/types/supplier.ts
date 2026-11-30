@@ -84,7 +84,8 @@ export interface SupplierInput {
 export interface PaymentInput {
   amount: number;
   paidOn: string | null;
-  methodId: string;
+  /** Optional: left out = Cash */
+  methodId?: string;
   note: string | null;
 }
 

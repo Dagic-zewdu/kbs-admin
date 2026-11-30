@@ -14,7 +14,18 @@ export const useMethods = () => {
 };
 
 /** Paid by: cash, wallets and banks the company switched on in Settings, grouped and searchable */
-export function MethodSelect({ value, onChange, label = "Paid by" }: { value: string; onChange: (methodId: string) => void; label?: string }) {
+export function MethodSelect({
+  value,
+  onChange,
+  label = "Paid by",
+  isRequired = true,
+}: {
+  value: string;
+  onChange: (methodId: string) => void;
+  label?: string;
+  /** false: can be left empty (the server records Cash) */
+  isRequired?: boolean;
+}) {
   const { methods, isLoading } = useMethods();
   const options = GROUPS.flatMap((type) =>
     methods
@@ -29,10 +40,12 @@ export function MethodSelect({ value, onChange, label = "Paid by" }: { value: st
   );
   return (
     <Combobox
-      label={label}
-      isRequired
+      label={isRequired ? label : `${label} (optional)`}
+      isRequired={isRequired}
+      clearable={!isRequired}
+      placeholder={isRequired ? "Choose" : "Not chosen (Cash)"}
       value={value || null}
-      onChange={(methodId) => methodId && onChange(methodId)}
+      onChange={(methodId) => (methodId ? onChange(methodId) : !isRequired && onChange(""))}
       options={options}
       isLoading={isLoading}
       searchPlaceholder="Search Telebirr, CBE…"

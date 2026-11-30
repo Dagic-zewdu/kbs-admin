@@ -2,9 +2,10 @@
 
 import clsx from "clsx";
 import { Bike, Loader2, Phone, Plus, Search, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useCallback, useRef, useState } from "react";
 import { FormDialog } from "@/components/inventory/form-dialog";
 import { RequiredMark } from "@/components/ui/required-mark";
+import { useCloseOutside } from "@/hooks/use-close-outside";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getErrorMessage } from "@/lib/api-error";
 import { useCreateDelivererMutation, useSearchDeliverersQuery } from "@/store/api/deliverers.api";
@@ -27,6 +28,8 @@ export function DelivererSelect({ value, onChange }: DelivererSelectProps) {
   const inputId = useId();
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const closeList = useCallback(() => setIsOpen(false), []);
+  useCloseOutside(rootRef, isOpen, closeList);
 
   const choose = (deliverer: Deliverer) => {
     onChange(deliverer);
@@ -47,9 +50,7 @@ export function DelivererSelect({ value, onChange }: DelivererSelectProps) {
           </span>
           <span className="min-w-0 flex-1 text-sm">
             <span className="block truncate font-medium text-gray-900">{value.name}</span>
-            <span className="block truncate text-gray-500">
-              {[value.phones[0]?.phone, value.type === "company" && "Delivery company"].filter(Boolean).join(" · ")}
-            </span>
+            <span className="block truncate text-gray-500">{[value.phones[0]?.phone, value.type === "company" && "Delivery company"].filter(Boolean).join(" · ")}</span>
           </span>
           <button type="button" onClick={() => onChange(null)} className="min-h-9 shrink-0 rounded-lg px-2.5 text-sm font-medium text-brand-700 hover:bg-brand-50">
             Change
@@ -63,8 +64,8 @@ export function DelivererSelect({ value, onChange }: DelivererSelectProps) {
     <div
       ref={rootRef}
       className="relative space-y-1.5"
-      onBlur={(event) => {
-        if (!rootRef.current?.contains(event.relatedTarget as Node)) setIsOpen(false);
+      onKeyDown={(event) => {
+        if (event.key === "Escape" || event.key === "Tab") setIsOpen(false);
       }}
     >
       <label htmlFor={inputId} className="block text-sm font-medium text-gray-700">
@@ -107,6 +108,7 @@ export function DelivererSelect({ value, onChange }: DelivererSelectProps) {
               key={deliverer.id}
               type="button"
               role="option"
+              onMouseDown={(event) => event.preventDefault()}
               aria-selected={false}
               onClick={() => choose(deliverer)}
               className="flex w-full items-start gap-3 px-3 py-2.5 text-left text-sm hover:bg-brand-50 focus:bg-brand-50 focus:outline-none"
@@ -126,7 +128,10 @@ export function DelivererSelect({ value, onChange }: DelivererSelectProps) {
               setCreating(text.trim());
               setIsOpen(false);
             }}
-            className={clsx("flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-brand-700 hover:bg-brand-50 focus:bg-brand-50 focus:outline-none", found.length > 0 && "border-t border-gray-100")}
+            className={clsx(
+              "flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium text-brand-700 hover:bg-brand-50 focus:bg-brand-50 focus:outline-none",
+              found.length > 0 && "border-t border-gray-100",
+            )}
           >
             <Plus className="size-4" aria-hidden /> {text.trim() ? `Add deliverer “${text.trim()}”` : "Add a new deliverer"}
           </button>
