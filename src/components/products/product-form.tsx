@@ -82,8 +82,8 @@ type FormState = ReturnType<typeof toForm>;
 
 const steps = [
   { id: "basics", label: "Basics" },
-  { id: "photos", label: "Photos" },
   { id: "variations", label: "Price & stock" },
+  { id: "photos", label: "Photos" },
   { id: "description", label: "Description" },
   { id: "ingredients", label: "Ingredients" },
   { id: "advisor", label: "Advisor" },

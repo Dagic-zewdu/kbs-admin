@@ -139,7 +139,7 @@ export function VariationStockView({ id }: { id: string }) {
                   <strong className="font-semibold">{batch.quantityOnHand}</strong> of {batch.quantityReceived}
                 </span>
                 <IconButton icon={ArrowDownUp} label="Change stock of this batch" onClick={() => setDialog({ type: "adjust", batch })} />
-                <IconButton icon={Pencil} label="Correct this batch" onClick={() => setDialog({ type: "edit", batch })} />
+                <IconButton icon={Pencil} label="Edit this stock entry" onClick={() => setDialog({ type: "edit", batch })} />
               </div>
             </li>
           ))}
@@ -200,7 +200,7 @@ export function VariationStockView({ id }: { id: string }) {
         />
       )}
       {dialog?.type === "reduce" && <DecreaseDialog variationId={id} onHand={stock.onHand} expired={stock.expired} onClose={close} onDone={done} />}
-      {dialog?.type === "edit" && <EditBatchDialog batch={dialog.batch} expiryRequired={expiryRequired} onClose={close} onDone={done} />}
+      {dialog?.type === "edit" && <EditBatchDialog batch={dialog.batch} expiryRequired={expiryRequired} barcodes={variation.barcodes.map((item) => item.barcode)} onClose={close} onDone={done} />}
       {dialog?.type === "adjust" && <AdjustDialog batch={dialog.batch} onClose={close} onDone={done} />}
       {dialog?.type === "pay" && dialog.batch.payment && (
         <PayDialog

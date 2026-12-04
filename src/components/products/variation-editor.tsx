@@ -50,7 +50,7 @@ export const emptyVariation = (): VariationRow => ({
   costPrice: "",
   price: "",
   compareAtPrice: "",
-  lowStockLevel: "5",
+  lowStockLevel: "1",
   newBatch: emptyBatch,
 });
 

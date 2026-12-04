@@ -1,5 +1,5 @@
 import type { ApiResponse, PaginatedResult } from "@/types/auth";
-import type { AdjustBatch, BatchDetails, InventoryFilter, InventoryItem, ReceiveStock, ReduceStock, ScannedItem, VariationStockDetail } from "@/types/inventory";
+import type { AdjustBatch, InventoryFilter, InventoryItem, ReceiveStock, ReduceStock, ScannedItem, UpdateBatch, VariationStockDetail } from "@/types/inventory";
 import { baseApi } from "./base-api";
 
 type InventoryPage = PaginatedResult<InventoryItem> & { counts: Record<InventoryFilter, number> };
@@ -44,9 +44,9 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (code) => `/admin/inventory/scan/${encodeURIComponent(code)}`,
       keepUnusedDataFor: 0,
     }),
-    updateBatch: build.mutation<ApiResponse<VariationStockDetail>, BatchDetails & { id: string }>({
+    updateBatch: build.mutation<ApiResponse<VariationStockDetail>, UpdateBatch & { id: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/inventory/batches/${id}`, method: "PATCH", body }),
-      invalidatesTags: ["Inventory", "Products", "Product", "Suppliers"],
+      invalidatesTags: ["Inventory", "Products", "Product", "Suppliers", "Sales", "Tithe"],
     }),
     adjustBatch: build.mutation<ApiResponse<VariationStockDetail>, AdjustBatch & { id: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/inventory/batches/${id}/adjust`, method: "POST", body }),

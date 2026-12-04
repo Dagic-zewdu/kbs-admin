@@ -23,10 +23,10 @@ const daysAgo = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "
 
 type Period = "today" | "week" | "month" | "all" | "custom";
 const periods: { value: Period; label: string }[] = [
+  { value: "all", label: "All" },
   { value: "today", label: "Today" },
   { value: "week", label: "7 days" },
   { value: "month", label: "30 days" },
-  { value: "all", label: "All" },
   { value: "custom", label: "Dates" },
 ];
 
@@ -61,7 +61,7 @@ const canRevert = (sale: SaleListItem) =>
 /** Every sale, newest first, with what was sold, paid and earned */
 export function SalesView() {
   const [searchText, setSearchText] = useState("");
-  const [period, setPeriod] = useState<Period>("today");
+  const [period, setPeriod] = useState<Period>("all");
   const [range, setRange] = useState({ from: daysAgo(7), to: today() });
   const [channel, setChannel] = useState("");
   const [reverting, setReverting] = useState<string | null>(null);

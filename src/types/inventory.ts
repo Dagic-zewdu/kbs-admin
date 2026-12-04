@@ -107,6 +107,10 @@ export interface DeliveryPayment {
 }
 
 export type ReceiveBatch = BatchDetails & DeliveryPayment & { quantity: number };
+
+/** A correction of a delivery: only what changes */
+export type UpdateBatch = Partial<BatchDetails> &
+  Partial<Omit<DeliveryPayment, "supplierId">> & { supplierId?: string; quantityReceived?: number; receivedDate?: string; barcode?: string };
 export type ReceiveStock = ReceiveBatch & { barcode: string; addBarcode?: boolean };
 
 /** Why units are taken out of stock */

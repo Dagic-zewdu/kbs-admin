@@ -4,6 +4,7 @@ import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
 import { Boxes, Loader2, Printer, ScanBarcode, Search, X } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ScannerDialog } from "@/components/barcode/scanner-dialog";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,9 @@ const title = (item: InventoryItem) => (item.name ? `${item.product.name} · ${i
 /** Stock of every variation, with alerts */
 export function InventoryView() {
   const [searchText, setSearchText] = useState("");
-  const [filter, setFilter] = useState<InventoryFilter>("all");
+  const askedFilter = useSearchParams().get("filter");
+  // The dashboard's stock alerts open the list on their filter (?filter=low)
+  const [filter, setFilter] = useState<InventoryFilter>(() => (filters.some((item) => item.value === askedFilter) ? (askedFilter as InventoryFilter) : "all"));
   const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const [isScanning, setIsScanning] = useState(false);
   // Kept while changing page, search or filter, so labels of several pages print together

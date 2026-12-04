@@ -9,10 +9,11 @@ import { formatPrice } from "@/lib/labels";
 import { decimalText, toNumber, wholeText } from "@/lib/numbers";
 import { useAdjustBatchMutation, useGetVariationStockQuery, useReceiveBatchMutation, useScanCodeQuery, useReduceStockMutation, useUpdateBatchMutation } from "@/store/api/inventory.api";
 import { useGetSettingsQuery } from "@/store/api/settings.api";
-import type { AdjustBatch, Batch, ReduceReason, VariationStockDetail } from "@/types/inventory";
+import type { AdjustBatch, Batch, ReduceReason, UpdateBatch, VariationStockDetail } from "@/types/inventory";
+import type { Supplier } from "@/types/supplier";
 import { BatchFields, emptyBatch, Field, inputClasses, toBatchDetails, toReceiveBatch, type BatchForm } from "./batch-fields";
 import { FormDialog } from "./form-dialog";
-import { deliveryPaymentProblem, deliveryTotal, emptyDeliveryPayment } from "@/components/suppliers/delivery-payment-fields";
+import { DeliveryPaymentFields, deliveryPaymentProblem, deliveryTotal, emptyDeliveryPayment, toDeliveryPayment, type DeliveryPaymentForm } from "@/components/suppliers/delivery-payment-fields";
 
 interface DoneProps {
   onClose: () => void;
@@ -155,29 +156,142 @@ export function IncreaseDialog({ variationId, expiryRequired, now, onHand, onClo
   );
 }
 
-export function EditBatchDialog({ batch, expiryRequired, onClose, onDone }: DoneProps & { batch: Batch; expiryRequired: boolean }) {
+interface EditBatchDialogProps extends DoneProps {
+  batch: Batch;
+  expiryRequired: boolean;
+  /** The variation's barcodes, to choose the one this delivery came with */
+  barcodes: string[];
+}
+
+const numberOrNull = (text: string) => (text.trim() === "" ? null : toNumber(text));
+
+/** Correct anything of a delivery: quantity, dates, barcode, prices, supplier and payment */
+export function EditBatchDialog({ batch, expiryRequired, barcodes, onClose, onDone }: EditBatchDialogProps) {
+  const settings = useGetSettingsQuery().data?.data;
+  const startPayment: DeliveryPaymentForm = {
+    ...emptyDeliveryPayment,
+    supplier: batch.supplier ? ({ ...batch.supplier, phones: [], country: null } as unknown as Supplier) : null,
+    paymentStatus: batch.payment?.status ?? "",
+    amountPaid: batch.payment && batch.payment.status === "partial" ? String(batch.payment.paid) : "",
+    payByDate: batch.payment?.payByDate ?? "",
+  };
   const [form, setForm] = useState<BatchForm>({
-    quantity: "",
+    quantity: String(batch.quantityReceived),
     expiryDate: batch.expiryDate ?? "",
     batchNumber: batch.batchNumber ?? "",
     manufacturingDate: batch.manufacturingDate ?? "",
-    payment: emptyDeliveryPayment,
+    payment: startPayment,
   });
+  const [receivedDate, setReceivedDate] = useState(batch.receivedDate);
+  const [barcode, setBarcode] = useState(batch.barcode ?? "");
   const [costText, setCostText] = useState(batch.unitCost === null ? "" : String(batch.unitCost));
+  const [priceText, setPriceText] = useState(batch.unitPrice === null ? "" : String(batch.unitPrice));
+  const [localError, setLocalError] = useState("");
   const [update, { isLoading, error }] = useUpdateBatchMutation();
+  const cost = numberOrNull(costText);
+  const price = numberOrNull(priceText);
+  const quantity = Number(form.quantity);
+  const gone = batch.quantityReceived - batch.quantityOnHand;
+  const onHandAfter = batch.quantityOnHand + (quantity - batch.quantityReceived);
+  const pay = form.payment;
+  const isPaymentChanged =
+    (pay.supplier?.id ?? null) !== (startPayment.supplier?.id ?? null) ||
+    pay.paymentStatus !== startPayment.paymentStatus ||
+    pay.amountPaid !== startPayment.amountPaid ||
+    pay.paymentMethodId !== "" ||
+    pay.payByDate !== startPayment.payByDate;
+  const isTotalChanged = quantity !== batch.quantityReceived || cost !== batch.unitCost;
+  const typing = (apply: () => void) => {
+    apply();
+    setLocalError("");
+  };
 
   const submit = async () => {
-    const result = await update({ id: batch.id, ...toBatchDetails(form), unitCost: toNumber(costText) });
-    if (result.data) onDone("The batch was saved.", result.data.data);
+    if (!(quantity > 0)) return setLocalError("Enter how many units arrived.");
+    if (quantity < gone) return setLocalError(`${gone} units were already sold or taken out, so it can't be less than ${gone}.`);
+    if (expiryRequired && !form.expiryDate) return setLocalError("Enter the expiry date from the package.");
+    if (costText.trim() && (cost === null || !Number.isFinite(cost))) return setLocalError("Enter a valid cost price.");
+    if (priceText.trim() && !(price !== null && price > 0)) return setLocalError("The selling price must be more than 0.");
+    if (!receivedDate) return setLocalError("Enter the date it arrived.");
+    if (batch.supplier && !pay.supplier) return setLocalError("Choose the supplier.");
+    const sendPayment = Boolean(pay.supplier) && (isPaymentChanged || (isTotalChanged && pay.paymentStatus === "paid"));
+    if (sendPayment) {
+      const problem = deliveryPaymentProblem(pay, deliveryTotal(form.quantity, cost));
+      if (problem) return setLocalError(problem);
+    }
+    setLocalError("");
+
+    // Only what changed is sent
+    const details = toBatchDetails(form);
+    const body: UpdateBatch = {};
+    if (quantity !== batch.quantityReceived) body.quantityReceived = quantity;
+    if (receivedDate !== batch.receivedDate) body.receivedDate = receivedDate;
+    if (barcode && barcode !== (batch.barcode ?? "")) body.barcode = barcode;
+    if (details.expiryDate !== batch.expiryDate) body.expiryDate = details.expiryDate;
+    if (details.manufacturingDate !== batch.manufacturingDate) body.manufacturingDate = details.manufacturingDate;
+    if (details.batchNumber !== batch.batchNumber) body.batchNumber = details.batchNumber;
+    if (cost !== batch.unitCost) body.unitCost = cost;
+    if (price !== batch.unitPrice) body.unitPrice = price;
+    if (pay.supplier && pay.supplier.id !== batch.supplier?.id) body.supplierId = pay.supplier.id;
+    if (sendPayment) {
+      const payment = toDeliveryPayment(pay);
+      Object.assign(body, { paymentStatus: payment.paymentStatus, amountPaid: payment.amountPaid, paymentMethodId: payment.paymentMethodId, payByDate: payment.payByDate });
+    } else if (pay.payByDate !== startPayment.payByDate) body.payByDate = pay.payByDate || null;
+    if (!Object.keys(body).length) return onClose();
+    const result = await update({ id: batch.id, ...body });
+    if (result.data) onDone("The stock entry was saved.", result.data.data);
   };
 
   return (
-    <FormDialog title="Correct the batch" submitLabel="Save" isLoading={isLoading} error={getErrorMessage(error)} onSubmit={submit} onClose={onClose}>
-      <BatchFields value={form} onChange={(change) => setForm({ ...form, ...change })} expiryRequired={expiryRequired} withQuantity={false}>
-        <Field label="Cost price of these units, ETB (optional)">
-          <input inputMode="decimal" value={costText} onChange={(event) => setCostText(decimalText(event.target.value))} className={inputClasses} />
+    <FormDialog title="Edit stock entry" submitLabel="Save" isLoading={isLoading} error={localError || getErrorMessage(error)} onSubmit={submit} onClose={onClose}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Quantity received" isRequired>
+          <input
+            inputMode="numeric"
+            value={form.quantity}
+            onChange={(event) => typing(() => setForm({ ...form, quantity: wholeText(event.target.value).slice(0, 7) }))}
+            className={inputClasses}
+          />
+        </Field>
+        <Field label="Arrived on" isRequired>
+          <input type="date" value={receivedDate} max={new Date().toISOString().slice(0, 10)} onChange={(event) => typing(() => setReceivedDate(event.target.value))} className={inputClasses} />
+        </Field>
+      </div>
+      <p className="text-sm text-gray-600">
+        {gone > 0 ? `${gone} already sold or taken out. ` : ""}
+        In stock after saving: <strong className="font-semibold text-gray-900">{quantity > 0 ? Math.max(onHandAfter, 0) : "—"}</strong>
+      </p>
+      {barcodes.length > 0 && (
+        <Field label="Barcode it came with">
+          <select value={barcode} onChange={(event) => typing(() => setBarcode(event.target.value))} className={inputClasses}>
+            {!batch.barcode && <option value="">Not recorded</option>}
+            {barcodes.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <BatchFields value={form} onChange={(change) => typing(() => setForm({ ...form, ...change }))} expiryRequired={expiryRequired} withQuantity={false}>
+        <Field label="Cost price of one unit, ETB">
+          <input inputMode="decimal" value={costText} onChange={(event) => typing(() => setCostText(decimalText(event.target.value)))} className={inputClasses} />
+        </Field>
+        <Field label={settings?.vatEnabled ? "Selling price of one unit, before VAT" : "Selling price of one unit, ETB"}>
+          <input inputMode="decimal" value={priceText} onChange={(event) => typing(() => setPriceText(decimalText(event.target.value)))} className={inputClasses} />
         </Field>
       </BatchFields>
+      {cost !== batch.unitCost && gone > 0 && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-sm text-amber-900">
+          The units already sold from this delivery get the new cost too, so the profit of those sales changes.
+        </p>
+      )}
+      <DeliveryPaymentFields value={pay} onChange={(change) => typing(() => setForm({ ...form, payment: { ...pay, ...change } }))} quantity={form.quantity} unitCost={cost} />
+      {batch.payment && (
+        <p className="text-xs text-gray-500">
+          Paid now: {formatPrice(batch.payment.paid)} of {formatPrice(batch.payment.total)}. Changing the payment replaces what was recorded for this delivery.
+        </p>
+      )}
     </FormDialog>
   );
 }
