@@ -18,6 +18,7 @@ import { customerPrice } from "@/lib/pricing";
 import { useGetSettingsQuery } from "@/store/api/settings.api";
 import { useListInventoryQuery } from "@/store/api/inventory.api";
 import type { InventoryFilter, InventoryItem } from "@/types/inventory";
+import { ExpiryBadge } from "./expiry-badge";
 import { PrintLabelsDialog, type LabelItem } from "./print-labels-dialog";
 
 const PAGE_SIZE = 20;
@@ -26,7 +27,8 @@ const filters: { value: InventoryFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "low", label: "Low" },
   { value: "out", label: "Out of stock" },
-  { value: "expiring", label: "Expiring in 90 days" },
+  { value: "expiring", label: "Expire in 3 months" },
+  { value: "expiring6m", label: "Expire in 6 months" },
   { value: "expired", label: "Expired" },
 ];
 
@@ -166,7 +168,12 @@ export function InventoryView() {
                     <span className="min-w-0 flex-1">
                       <span className="block break-words font-medium text-gray-900">{title(item)}</span>
                       <span className="block break-words text-xs text-gray-500">{item.sku}</span>
-                      {item.stock.nextExpiry && <span className="block text-xs text-gray-500">Expires {formatDay(item.stock.nextExpiry)}</span>}
+                      {item.stock.nextExpiry && (
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+                          Expires {formatDay(item.stock.nextExpiry)}
+                          <ExpiryBadge date={item.stock.nextExpiry} />
+                        </span>
+                      )}
                     </span>
                     <span className="shrink-0 text-right">
                       <OnHand item={item} />
@@ -208,7 +215,10 @@ export function InventoryView() {
                       <td className="px-4 py-3">
                         <OnHand item={item} />
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-gray-600">{formatDay(item.stock.nextExpiry)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-gray-600">
+                        {formatDay(item.stock.nextExpiry)}
+                        <ExpiryBadge date={item.stock.nextExpiry} className="mt-1 flex w-fit" />
+                      </td>
                     </tr>
                   ))}
                 </tbody>

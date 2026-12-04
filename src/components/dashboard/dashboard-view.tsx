@@ -203,13 +203,14 @@ function StockAlerts({ stock }: { stock: Dashboard["stock"] }) {
   const alerts = [
     { key: "out", label: "Out of stock", value: stock.out, color: "text-red-700" },
     { key: "low", label: "Low stock", value: stock.low, color: "text-amber-700" },
-    { key: "expiring", label: "Expire within 90 days", value: stock.expiring, color: "text-amber-700" },
+    { key: "expiring", label: "Expire within 3 months", value: stock.expiring, color: "text-orange-700" },
+    { key: "expiring6m", label: "Expire within 6 months", value: stock.expiring6m, color: "text-yellow-700" },
     { key: "expired", label: "Have expired units", value: stock.expired, color: "text-red-700" },
   ];
   return (
     <ul className="grid grid-cols-2 gap-2">
       {alerts.map((alert) => (
-        <li key={alert.key}>
+        <li key={alert.key} className={alert.key === "expired" ? "col-span-2" : undefined}>
           <Link href={`/inventory?filter=${alert.key}`} className="block rounded-lg border border-gray-200 p-3 hover:border-brand-300">
             <p className={clsx("text-xl font-semibold tabular-nums", alert.value > 0 ? alert.color : "text-gray-900")}>{alert.value}</p>
             <p className="text-xs text-gray-500">{alert.label}</p>

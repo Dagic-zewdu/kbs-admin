@@ -36,7 +36,7 @@ export interface Dashboard {
   salesByChannel: { channelId: string; name: string; count: number; sales: number; profit: number }[];
   topProducts: { variationId: string; productName: string; variationName: string; units: number; sales: number; profit: number }[];
   products: { total: number; draft: number; private: number; live: number; inactive: number; variations: number };
-  stock: { units: number; costValue: number; sellValue: number; low: number; out: number; expiring: number; expired: number };
+  stock: { units: number; costValue: number; sellValue: number; low: number; out: number; expiring: number; expiring6m: number; expired: number };
   customersOwe: { amount: number; sales: number };
   suppliersOwed: { amount: number; overdue: number };
 }

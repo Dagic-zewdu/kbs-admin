@@ -13,6 +13,7 @@ import { useGetAdvisorOptionsQuery, useListCategoryFieldsQuery } from "@/store/a
 import { useGetSettingsQuery } from "@/store/api/settings.api";
 import type { AdvisorOptions, Option } from "@/types/advisor";
 import type { AttributeValue, Product, ProductVariation } from "@/types/product";
+import { ExpiryBadge } from "@/components/inventory/expiry-badge";
 import { missingLabels } from "./product-labels";
 
 /** Edit step that fills each missing thing */
@@ -221,8 +222,11 @@ export function ProductDetail({ product }: { product: Product }) {
                     {variation.shadeHex && <span className="size-4 rounded-full border border-gray-300" style={{ backgroundColor: variation.shadeHex }} aria-hidden />}
                     {variationName(variation)}
                   </p>
-                  <Link href={`/inventory/${variation.id}`} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
-                    <Boxes className="size-4" aria-hidden /> Batches, suppliers and history
+                  <Link
+                    href={`/inventory/${variation.id}`}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 text-sm font-medium text-brand-700 hover:bg-brand-100"
+                  >
+                    <Boxes className="size-4" aria-hidden /> View stock: batches and history
                   </Link>
                 </div>
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
@@ -247,7 +251,17 @@ export function ProductDetail({ product }: { product: Product }) {
                   />
                   <Item label="In stock" value={<span className={variation.stock.onHand === 0 ? "text-red-700" : undefined}>{variation.stock.onHand}</span>} />
                   <Item label="Expired" value={<span className={variation.stock.expired > 0 ? "text-red-700" : undefined}>{variation.stock.expired}</span>} />
-                  <Item label="Next expiry" value={variation.stock.nextExpiry ? formatDay(variation.stock.nextExpiry) : null} />
+                  <Item
+                    label="Next expiry"
+                    value={
+                      variation.stock.nextExpiry ? (
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          {formatDay(variation.stock.nextExpiry)}
+                          <ExpiryBadge date={variation.stock.nextExpiry} />
+                        </span>
+                      ) : null
+                    }
+                  />
                   <Item label="Low-stock alert at" value={variation.lowStockLevel} />
                 </dl>
               </div>

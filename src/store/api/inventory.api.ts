@@ -1,5 +1,5 @@
 import type { ApiResponse, PaginatedResult } from "@/types/auth";
-import type { AdjustBatch, InventoryFilter, InventoryItem, ReceiveStock, ReduceStock, ScannedItem, UpdateBatch, VariationStockDetail } from "@/types/inventory";
+import type { AdjustBatch, InventoryFilter, InventoryItem, MovementFilter, ReceiveStock, ReduceStock, ScannedItem, StockMovement, UpdateBatch, VariationStockDetail } from "@/types/inventory";
 import { baseApi } from "./base-api";
 
 type InventoryPage = PaginatedResult<InventoryItem> & { counts: Record<InventoryFilter, number> };
@@ -44,6 +44,11 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: (code) => `/admin/inventory/scan/${encodeURIComponent(code)}`,
       keepUnusedDataFor: 0,
     }),
+    /** The whole stock history of a variation, a page at a time */
+    listMovements: build.query<ApiResponse<PaginatedResult<StockMovement>>, { variationId: string; page: number; limit: number; type: MovementFilter }>({
+      query: ({ variationId, ...params }) => ({ url: `/admin/inventory/variations/${variationId}/movements`, params }),
+      providesTags: ["Inventory"],
+    }),
     updateBatch: build.mutation<ApiResponse<VariationStockDetail>, UpdateBatch & { id: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/inventory/batches/${id}`, method: "PATCH", body }),
       invalidatesTags: ["Inventory", "Products", "Product", "Suppliers", "Sales", "Tithe"],
@@ -55,4 +60,4 @@ export const inventoryApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useListInventoryQuery, useGetVariationStockQuery, useReceiveBatchMutation, useReduceStockMutation, useAddBarcodeMutation, useSetMainBarcodeMutation, useRemoveBarcodeMutation, useScanCodeQuery, useLazyScanCodeQuery, useUpdateBatchMutation, useAdjustBatchMutation } = inventoryApi;
+export const { useListInventoryQuery, useGetVariationStockQuery, useReceiveBatchMutation, useReduceStockMutation, useAddBarcodeMutation, useSetMainBarcodeMutation, useRemoveBarcodeMutation, useScanCodeQuery, useLazyScanCodeQuery, useUpdateBatchMutation, useAdjustBatchMutation, useListMovementsQuery } = inventoryApi;

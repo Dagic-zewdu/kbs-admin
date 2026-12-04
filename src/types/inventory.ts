@@ -32,7 +32,8 @@ export interface ScannedItem {
   problem: "STATUS" | "NO_PRICE" | "OUT_OF_STOCK" | null;
 }
 
-export type InventoryFilter = "all" | "low" | "out" | "expiring" | "expired";
+/** expiring: units expire within 3 months; expiring6m: within 6 months (the 3-month ones too) */
+export type InventoryFilter = "all" | "low" | "out" | "expiring" | "expiring6m" | "expired";
 
 export interface InventoryItem {
   id: string;
@@ -63,6 +64,9 @@ export interface Batch {
   payment: DeliveryMoney | null;
   receivedDate: string;
 }
+
+/** History filter: damaged = every reason units were taken out */
+export type MovementFilter = "all" | StockMovement["type"];
 
 export interface StockMovement {
   id: string;

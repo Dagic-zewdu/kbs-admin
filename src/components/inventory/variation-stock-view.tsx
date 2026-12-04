@@ -14,20 +14,15 @@ import { formatDay, formatPrice } from "@/lib/labels";
 import { customerPrice } from "@/lib/pricing";
 import { useGetSettingsQuery } from "@/store/api/settings.api";
 import { useGetVariationStockQuery } from "@/store/api/inventory.api";
-import type { Batch, StockMovement } from "@/types/inventory";
+import type { Batch } from "@/types/inventory";
+import { ExpiryBadge } from "./expiry-badge";
 import { PrintLabelsDialog } from "./print-labels-dialog";
+import { StockHistory } from "./stock-history";
 import { AdjustDialog, DecreaseDialog, EditBatchDialog, IncreaseDialog } from "./stock-dialogs";
 import { PayDialog } from "@/components/suppliers/pay-dialog";
 import { PaymentBadge } from "@/components/suppliers/payment-badge";
 import { usePayDeliveryMutation } from "@/store/api/suppliers.api";
 
-const movementLabels: Record<StockMovement["type"], string> = {
-  received: "Received",
-  sold: "Sold",
-  damaged: "Damaged or lost",
-  returned: "Returned",
-  corrected: "Counted again",
-};
 
 type OpenDialog = { type: "receive" | "reduce" | "labels" } | { type: "edit" | "adjust" | "pay"; batch: Batch } | null;
 
@@ -41,7 +36,7 @@ export function VariationStockView({ id }: { id: string }) {
 
   if (isLoading) return <Loader2 className="mx-auto mt-16 size-6 animate-spin text-brand-600" aria-label="Loading" />;
   if (!data) return <p className="py-16 text-center text-sm text-red-600">{getErrorMessage(error) || "Not found"}</p>;
-  const { variation, product, stock, batches, movements, expiryRequired } = data.data;
+  const { variation, product, stock, batches, expiryRequired } = data.data;
 
   const title = variation.name ? `${product.name} · ${variation.name}` : product.name;
   const close = () => setDialog(null);
@@ -74,13 +69,14 @@ export function VariationStockView({ id }: { id: string }) {
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: "In stock", value: String(stock.onHand), alert: stock.onHand === 0 },
-          { label: "Next expiry", value: formatDay(stock.nextExpiry) },
+          { label: "Next expiry", value: formatDay(stock.nextExpiry), badge: <ExpiryBadge date={stock.nextExpiry} className="mt-1" /> },
           { label: "Expired", value: String(stock.expired), alert: stock.expired > 0 },
           { label: "Selling price", value: formatPrice(variation.price) },
         ].map((item) => (
           <div key={item.label} className="rounded-xl border border-gray-200 bg-white p-4">
             <dt className="text-xs text-gray-500">{item.label}</dt>
             <dd className={clsx("mt-1 text-lg font-semibold", item.alert ? "text-red-700" : "text-gray-900")}>{item.value}</dd>
+            {item.badge}
           </div>
         ))}
       </dl>
@@ -105,7 +101,7 @@ export function VariationStockView({ id }: { id: string }) {
               <div className="min-w-0">
                 <p className="font-medium text-gray-900">
                   {batch.expiryDate ? `Expires ${formatDay(batch.expiryDate)}` : "Doesn't expire"}
-                  {batch.isExpired && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Expired</span>}
+                  {batch.quantityOnHand > 0 && <ExpiryBadge date={batch.expiryDate} className="ml-2" />}
                 </p>
                 <p className="break-words text-xs text-gray-500">
                   {[
@@ -146,32 +142,7 @@ export function VariationStockView({ id }: { id: string }) {
         </ul>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-        <h2 className="px-4 pt-4 text-base font-semibold text-gray-900">History</h2>
-        {movements.length === 0 && <p className="px-4 py-6 text-sm text-gray-500">Nothing yet.</p>}
-        <ul className="mt-2 divide-y divide-gray-100">
-          {movements.map((movement) => (
-            <li key={movement.id} className="flex justify-between gap-4 px-4 py-3 text-sm">
-              <div className="min-w-0">
-                <p className="text-gray-900">{movement.reasonLabel ?? movementLabels[movement.type]}</p>
-                <p className="break-words text-xs text-gray-500">
-                  {[
-                    new Date(movement.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }),
-                    movement.by,
-                    movement.batchNumber && `batch ${movement.batchNumber}`,
-                    movement.reason,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
-              <p className={clsx("shrink-0 font-semibold", movement.quantity < 0 ? "text-red-700" : "text-emerald-700")}>
-                {movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <StockHistory variationId={id} />
 
       {dialog?.type === "receive" && (
         <IncreaseDialog
