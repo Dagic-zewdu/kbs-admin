@@ -104,7 +104,7 @@ export function OrderView({ id }: { id: string }) {
     setNotice(
       arrived
         ? next.status === "received"
-          ? `${count} marked as arrived. Every product arrived: the order is completed. Add them to stock, or register the new ones.`
+          ? `${count} marked as arrived.`
           : `${count} marked as arrived. Add them to stock, or register the new ones.`
         : `${count} marked as not arrived yet.`,
     );
@@ -381,7 +381,7 @@ export function OrderView({ id }: { id: string }) {
             <RotateCcw className="size-4" aria-hidden /> Reopen
           </Button>
         )}
-        {nothingArrived && order.status !== "cancelled" && (
+        {nothingArrived && order.status !== "cancelled" && order.status !== "received" && (
           <Button type="button" variant="ghost" className="text-red-700" onClick={() => setDialog({ type: "cancel" })}>
             <Ban className="size-4" aria-hidden /> Cancel order
           </Button>
