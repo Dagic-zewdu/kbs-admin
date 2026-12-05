@@ -12,7 +12,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/api-error";
-import { formatDateTime, formatDay } from "@/lib/labels";
+import { formatDate, formatDateTime } from "@/lib/labels";
 import { useGetVariationStockQuery } from "@/store/api/inventory.api";
 import {
   useDeleteOrderMutation,
@@ -320,7 +320,7 @@ export function OrderView({ id }: { id: string }) {
                   <div className="min-w-28 space-y-0.5 text-center text-xs">
                     {line.isArrived ? (
                       <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                        <CheckCircle2 className="size-3.5" aria-hidden /> Arrived{line.arrivedAt ? ` ${formatDay(line.arrivedAt)}` : ""}
+                        <CheckCircle2 className="size-3.5" aria-hidden /> Arrived{line.arrivedAt ? ` ${formatDate(line.arrivedAt)}` : ""}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 font-medium text-gray-500">
