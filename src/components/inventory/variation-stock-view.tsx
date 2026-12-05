@@ -88,7 +88,7 @@ export function VariationStockView({ id }: { id: string }) {
         </Link>
       </p>
 
-      <LowStockAlert key={variation.lowStockLevel} variationId={id} level={variation.lowStockLevel} onHand={stock.onHand} />
+      <LowStockAlert variationId={id} level={variation.lowStockLevel} onHand={stock.onHand} />
 
       <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
         <h2 className="text-base font-semibold text-gray-900">Barcodes</h2>
