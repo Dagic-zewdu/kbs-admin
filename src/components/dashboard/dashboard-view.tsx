@@ -10,6 +10,7 @@ import { formatDay, formatPrice, SHOP_TIME_ZONE } from "@/lib/labels";
 import { useAppSelector } from "@/store/hooks";
 import { useGetDashboardQuery } from "@/store/api/dashboard.api";
 import type { Dashboard, DashboardBucket, DashboardMoney } from "@/types/dashboard";
+import { MostWished } from "@/components/wishlists/most-wished";
 import { BarList, TrendChart } from "./trend-chart";
 
 // Categorical slots 1–3, validated for colour-blind separation (light surface)
@@ -359,6 +360,11 @@ export function DashboardView() {
               <StockAlerts stock={dashboard.stock} />
             </Section>
           </div>
+
+          <Section title="Most wished" action={<Link href="/wishlists" className="text-sm font-medium text-brand-700 hover:underline">Wishlists</Link>}>
+            <p className="-mt-2 mb-3 text-xs text-gray-500">What customers ask for now (open wishlists), not only this period. Order the top ones.</p>
+            <MostWished />
+          </Section>
 
           <Section title="Best products by profit">
             {dashboard.topProducts.length ? (

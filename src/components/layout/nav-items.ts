@@ -4,6 +4,7 @@ import {
   Bike,
   Boxes,
   FolderTree,
+  Heart,
   LayoutDashboard,
   MapPinned,
   Package,
@@ -43,6 +44,7 @@ export const navSections: NavSection[] = [
       { label: "Brands", href: "/brands", icon: Tag },
       { label: "Inventory", href: "/inventory", icon: Boxes },
       { label: "Suppliers", href: "/suppliers", icon: Truck },
+      { label: "Wishlists", href: "/wishlists", icon: Heart },
     ],
   },
   {
