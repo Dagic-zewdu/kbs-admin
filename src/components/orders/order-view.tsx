@@ -175,7 +175,8 @@ export function OrderView({ id }: { id: string }) {
           <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{formatMoney(order.totals.total)}</dd>
           {order.totals.hostess > 0 && (
             <dd className="mt-0.5 text-xs text-gray-500">
-              Products {formatMoney(order.totals.etb)} + hostess {formatMoney(order.totals.hostess)} ({formatMoney(order.hostessPrice ?? 0)} × {order.units})
+              Products {formatMoney(order.totals.etb)} + hostess {formatMoney(order.totals.hostess)}
+              {order.hostessPrice ? ` (${formatMoney(order.hostessPrice)} a unit)` : ""}
             </dd>
           )}
           {order.totals.usd > 0 && <dd className="mt-0.5 text-xs text-gray-500">{formatMoney(order.totals.usd, "USD")} of it priced in dollars</dd>}
@@ -331,9 +332,10 @@ export function OrderView({ id }: { id: string }) {
                         Supplier: {formatMoney(line.supplierPrice, line.currency)} each · profit <ProfitText value={line.totalSupplierProfitEtb ?? 0} />
                       </p>
                     )}
-                    {order.hostessPrice ? (
+                    {line.hostessPrice > 0 ? (
                       <p className="text-xs text-gray-500">
-                        With hostess: {formatMoney(line.unitCostEtb)} each · {formatMoney(line.totalCostEtb)}
+                        {line.ownHostessPrice !== null ? `Own hostess ${formatMoney(line.hostessPrice)}` : `Hostess ${formatMoney(line.hostessPrice)}`} · with it{" "}
+                        {formatMoney(line.unitCostEtb)} each · {formatMoney(line.totalCostEtb)}
                       </p>
                     ) : null}
                   </div>
@@ -439,8 +441,8 @@ export function OrderView({ id }: { id: string }) {
           </div>
         </div>
       )}
-      {dialog?.type === "add" && <AddLineDialog orderId={id} onClose={close} onDone={done} />}
-      {dialog?.type === "edit" && <EditLineDialog orderId={id} line={dialog.line} onClose={close} onDone={done} />}
+      {dialog?.type === "add" && <AddLineDialog orderId={id} orderHostess={order.hostessPrice} onClose={close} onDone={done} />}
+      {dialog?.type === "edit" && <EditLineDialog orderId={id} orderHostess={order.hostessPrice} line={dialog.line} onClose={close} onDone={done} />}
       {dialog?.type === "supplier-price" && <SupplierPriceDialog orderId={id} line={dialog.line} onClose={close} onDone={done} />}
       {dialog?.type === "link" && <LinkProductDialog orderId={id} line={dialog.line} onClose={close} onDone={done} />}
       {dialog?.type === "receive" && <ReceiveLineDialog order={order} line={dialog.line} onClose={close} onDone={done} />}

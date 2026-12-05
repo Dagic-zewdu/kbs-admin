@@ -76,6 +76,10 @@ export interface OrderLine {
   unitPriceEtb: number;
   total: number;
   totalEtb: number;
+  /** ETB per unit used for this product: its own, else the order's, else 0 */
+  hostessPrice: number;
+  /** This product's own hostess price; null = uses the order's */
+  ownHostessPrice: number | null;
   /** What the supplier charges for one unit, in currency; null = not known */
   supplierPrice: number | null;
   supplierPriceEtb: number | null;
@@ -112,6 +116,8 @@ export interface OrderPage {
 export interface OrderPrice {
   unitPrice: number;
   supplierPrice?: number | null;
+  /** This product's own hostess price, ETB per unit; null = the order's */
+  hostessPrice?: number | null;
   currency: OrderCurrency;
   rate?: number | null;
   rateName?: string | null;

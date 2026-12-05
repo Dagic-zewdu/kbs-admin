@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { inputClasses } from "@/components/inventory/field";
 import { decimalText } from "@/lib/numbers";
+import { useGetSettingsQuery } from "@/store/api/settings.api";
 
 /** The hostess price while typing: off, or the ETB paid per unit */
 export interface HostessForm {
@@ -11,6 +12,12 @@ export interface HostessForm {
 }
 
 export const hostessFormOf = (price: number | null | undefined): HostessForm => ({ isOn: price !== null && price !== undefined, priceText: price ? String(price) : "" });
+
+/** What a new order starts with: the Settings hostess price when it's on */
+export const useDefaultHostess = (): HostessForm => {
+  const settings = useGetSettingsQuery().data?.data;
+  return settings ? hostessFormOf(settings.hostessEnabled ? settings.hostessPrice : null) : hostessFormOf(null);
+};
 
 /** The hostess price to send (null = off), or what is wrong */
 export const toHostessPrice = (form: HostessForm): number | null | string => {
@@ -45,7 +52,6 @@ export function HostessField({ value, onChange }: { value: HostessForm; onChange
           <div className="relative">
             <input
               inputMode="decimal"
-              autoFocus
               value={value.priceText}
               onChange={(event) => onChange({ ...value, priceText: decimalText(event.target.value) })}
               placeholder="300"

@@ -15,6 +15,10 @@ export interface CompanySettings {
   titheStartDate: string | null;
   /** New products alert when units in stock are at or under this (0 = no alert) */
   defaultLowStockLevel: number;
+  /** New supplier orders get the hostess price */
+  hostessEnabled: boolean;
+  /** ETB per unit for new supplier orders */
+  hostessPrice: number;
 }
 
 /** Settings change. applyLowStockToAll also sets every product's alert to defaultLowStockLevel */

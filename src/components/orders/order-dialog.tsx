@@ -9,13 +9,16 @@ import { useCreateOrderMutation, useUpdateOrderMutation } from "@/store/api/orde
 import { useGetSupplierQuery } from "@/store/api/suppliers.api";
 import type { OrderSummary } from "@/types/order";
 import type { Supplier } from "@/types/supplier";
-import { HostessField, hostessFormOf, toHostessPrice } from "./hostess-field";
+import { HostessField, hostessFormOf, toHostessPrice, useDefaultHostess, type HostessForm } from "./hostess-field";
 
 /** Name, supplier and note of an order. All optional: the order number is enough. */
 export function OrderDialog({ order, onClose, onDone }: { order?: OrderSummary; onClose: () => void; onDone: (id: string, message: string) => void }) {
   const [name, setName] = useState(order?.name ?? "");
   const [note, setNote] = useState(order?.note ?? "");
-  const [hostess, setHostess] = useState(hostessFormOf(order?.hostessPrice));
+  // A new order starts with the Settings hostess price, until it's changed here
+  const defaultHostess = useDefaultHostess();
+  const [hostessChange, setHostess] = useState<HostessForm | null>(order ? hostessFormOf(order.hostessPrice) : null);
+  const hostess = hostessChange ?? defaultHostess;
   const [localError, setLocalError] = useState("");
   // The saved supplier, until another one is chosen
   const [chosen, setChosen] = useState<Supplier | null | undefined>(undefined);

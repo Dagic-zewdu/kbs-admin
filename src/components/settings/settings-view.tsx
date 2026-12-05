@@ -16,6 +16,7 @@ import { useAppSelector } from "@/store/hooks";
 import type { CompanySettings } from "@/types/settings";
 import { ChannelsSettings, PaymentMethodsSettings, ReceiptSettings } from "./company-lists-settings";
 import { ExchangeRateSettings } from "./exchange-rate-settings";
+import { HostessSettings } from "./hostess-settings";
 import { ExpenseTypesSettings, TitheSettings } from "./expense-settings";
 import { StockSettings } from "./stock-settings";
 
@@ -36,6 +37,7 @@ export function SettingsView() {
       <ChannelsSettings canEdit={canEdit} />
       <PaymentMethodsSettings canEdit={canEdit} />
       <ExchangeRateSettings canEdit={canEdit} />
+      <HostessSettings saved={data.data} canEdit={canEdit} />
       <ExpenseTypesSettings canEdit={canEdit} />
       <TitheSettings saved={data.data} canEdit={canEdit} />
     </div>

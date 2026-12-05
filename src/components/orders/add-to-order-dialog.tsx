@@ -11,7 +11,7 @@ import { wholeText } from "@/lib/numbers";
 import { useAddOrderLinesMutation, useCreateOrderMutation, useListOrdersQuery } from "@/store/api/orders.api";
 import { orderStatusLabels, type OrderLineInput } from "@/types/order";
 import type { Supplier } from "@/types/supplier";
-import { HostessField, hostessFormOf, toHostessPrice } from "./hostess-field";
+import { HostessField, toHostessPrice, useDefaultHostess, type HostessForm } from "./hostess-field";
 import { formatMoney } from "./money";
 import { CurrencyFields, emptyCurrency, etbOf, PriceInput, toOrderPrice, useRates, type CurrencyForm } from "./price-fields";
 
@@ -56,7 +56,9 @@ export function AddToOrderDialog({
   const [name, setName] = useState("");
   const [supplier, setSupplier] = useState<Supplier | null>(null);
   const [currency, setCurrency] = useState<CurrencyForm>(emptyCurrency);
-  const [hostess, setHostess] = useState(hostessFormOf(null));
+  const defaultHostess = useDefaultHostess();
+  const [hostessChange, setHostess] = useState<HostessForm | null>(null);
+  const hostess = hostessChange ?? defaultHostess;
   const [items, setItems] = useState(candidates);
   const [rows, setRows] = useState<Record<string, Row>>(() =>
     Object.fromEntries(candidates.map((item) => [item.key, { quantity: String(item.quantity), price: "", url: item.url ?? "", variant: "" }])),
