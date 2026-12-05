@@ -11,6 +11,7 @@ import { wholeText } from "@/lib/numbers";
 import { useAddOrderLinesMutation, useCreateOrderMutation, useListOrdersQuery } from "@/store/api/orders.api";
 import { orderStatusLabels, type OrderLineInput } from "@/types/order";
 import type { Supplier } from "@/types/supplier";
+import { HostessField, hostessFormOf, toHostessPrice } from "./hostess-field";
 import { formatMoney } from "./money";
 import { CurrencyFields, emptyCurrency, etbOf, PriceInput, toOrderPrice, useRates, type CurrencyForm } from "./price-fields";
 
@@ -36,6 +37,7 @@ interface Row {
   quantity: string;
   price: string;
   url: string;
+  variant: string;
 }
 
 /** Put several products on a new or open supplier order, each with its quantity and price */
@@ -54,9 +56,10 @@ export function AddToOrderDialog({
   const [name, setName] = useState("");
   const [supplier, setSupplier] = useState<Supplier | null>(null);
   const [currency, setCurrency] = useState<CurrencyForm>(emptyCurrency);
+  const [hostess, setHostess] = useState(hostessFormOf(null));
   const [items, setItems] = useState(candidates);
   const [rows, setRows] = useState<Record<string, Row>>(() =>
-    Object.fromEntries(candidates.map((item) => [item.key, { quantity: String(item.quantity), price: "", url: item.url ?? "" }])),
+    Object.fromEntries(candidates.map((item) => [item.key, { quantity: String(item.quantity), price: "", url: item.url ?? "", variant: "" }])),
   );
   const [localError, setLocalError] = useState("");
   const [create, createState] = useCreateOrderMutation();
@@ -86,6 +89,7 @@ export function AddToOrderDialog({
       lines.push({
         ...(item.wishlistItemId ? { wishlistItemId: item.wishlistItemId } : { variationId: item.variationId }),
         ...(item.isNew && url ? { url } : {}),
+        ...(item.isNew && row.variant.trim() ? { variantName: row.variant.trim() } : {}),
         ...price,
         quantity,
       });
@@ -93,7 +97,9 @@ export function AddToOrderDialog({
     setLocalError("");
     const count = `${lines.length} ${lines.length === 1 ? "product" : "products"}`;
     if (target === NEW_ORDER) {
-      const result = await create({ name: name.trim() || null, supplierId: supplier?.id ?? null, lines });
+      const hostessPrice = toHostessPrice(hostess);
+      if (typeof hostessPrice === "string") return setLocalError(hostessPrice);
+      const result = await create({ name: name.trim() || null, supplierId: supplier?.id ?? null, hostessPrice, lines });
       if (result.data) onDone(result.data.data.id, `${result.data.data.code} created with ${count}.`);
     } else {
       const result = await add({ orderId: target, lines });
@@ -130,6 +136,9 @@ export function AddToOrderDialog({
             <input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} placeholder="December restock" className={inputClasses} />
           </Field>
           <SupplierSelect value={supplier} onChange={setSupplier} isOptional />
+          <div className="sm:col-span-2">
+            <HostessField value={hostess} onChange={(value) => (setHostess(value), setLocalError(""))} />
+          </div>
         </div>
       )}
       <CurrencyFields value={currency} onChange={(value) => (setCurrency(value), setLocalError(""))} rates={rates} />
@@ -181,15 +190,25 @@ export function AddToOrderDialog({
                 </div>
               </div>
               {item.isNew && (
-                <input
-                  aria-label={`Link for ${item.name}`}
-                  value={row.url}
-                  inputMode="url"
-                  maxLength={1000}
-                  onChange={(event) => change(item.key, { url: event.target.value })}
-                  placeholder="Link (optional) https://…"
-                  className={inputClasses}
-                />
+                <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
+                  <input
+                    aria-label={`Size or shade of ${item.name}`}
+                    value={row.variant}
+                    maxLength={80}
+                    onChange={(event) => change(item.key, { variant: event.target.value })}
+                    placeholder="Size or shade: 50 ml"
+                    className={inputClasses}
+                  />
+                  <input
+                    aria-label={`Link for ${item.name}`}
+                    value={row.url}
+                    inputMode="url"
+                    maxLength={1000}
+                    onChange={(event) => change(item.key, { url: event.target.value })}
+                    placeholder="Link (optional) https://…"
+                    className={inputClasses}
+                  />
+                </div>
               )}
             </li>
           );

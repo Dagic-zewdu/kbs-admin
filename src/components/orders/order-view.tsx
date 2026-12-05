@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Ban, CheckCircle2, ExternalLink, Heart, Link2, Loader2, Package, PackagePlus, Pencil, Plus, RotateCcw, Send, Sparkles, Trash2, Truck, Undo2 } from "lucide-react";
+import { Ban, CheckCircle2, CircleDashed, ExternalLink, Heart, Link2, Loader2, Minus, Package, PackagePlus, Pencil, Plus, RotateCcw, Send, Sparkles, Trash2, Truck, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,9 +12,16 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/api-error";
-import { formatDateTime } from "@/lib/labels";
+import { formatDateTime, formatDay } from "@/lib/labels";
 import { useGetVariationStockQuery } from "@/store/api/inventory.api";
-import { useDeleteOrderMutation, useGetOrderQuery, useRemoveOrderLineMutation, useUpdateOrderMutation } from "@/store/api/orders.api";
+import {
+  useDeleteOrderMutation,
+  useGetOrderQuery,
+  useMarkArrivedMutation,
+  useRemoveOrderLineMutation,
+  useUpdateOrderLineMutation,
+  useUpdateOrderMutation,
+} from "@/store/api/orders.api";
 import { useGetSupplierQuery } from "@/store/api/suppliers.api";
 import type { Order, OrderLine } from "@/types/order";
 import { ExportButtons } from "./export-buttons";
@@ -52,7 +59,7 @@ function ReceiveLineDialog({ order, line, onClose, onDone }: { order: Order; lin
       variationId={line.variation!.id}
       expiryRequired={expiryRequired}
       // The cost is what was paid on this order, in ETB
-      now={{ cost: String(line.unitPriceEtb), price: String(variation.price ?? ""), oldPrice: String(variation.compareAtPrice ?? "") }}
+      now={{ cost: String(line.unitCostEtb), price: String(variation.price ?? ""), oldPrice: String(variation.compareAtPrice ?? "") }}
       onHand={stock.onHand}
       onClose={onClose}
       forOrder={{ orderId: order.id, lineId: line.id, quantity: String(remaining), supplier: supplier.data?.data ?? null, onReceived: onDone }}
@@ -70,11 +77,42 @@ export function OrderView({ id }: { id: string }) {
   const [updateOrder, orderState] = useUpdateOrderMutation();
   const [deleteOrder, deleteState] = useDeleteOrderMutation();
   const [removeLine, removeState] = useRemoveOrderLineMutation();
+  const [updateLine, lineState] = useUpdateOrderLineMutation();
+  const [markArrived, arrivedState] = useMarkArrivedMutation();
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
 
   if (isLoading) return <Loader2 className="mx-auto mt-16 size-6 animate-spin text-brand-600" aria-label="Loading" />;
   if (!data) return <p className="py-16 text-center text-sm text-red-600">{getErrorMessage(error) || "Not found"}</p>;
   const order = data.data;
   const canEdit = order.status !== "cancelled" && order.status !== "received";
+  const canTick = order.status !== "cancelled" && order.lines.length > 0;
+  const chosenIds = order.lines.filter((line) => chosen.has(line.id)).map((line) => line.id);
+  const isAllChosen = chosenIds.length === order.lines.length;
+  const choose = (lineId: string, isChosen: boolean) =>
+    setChosen((current) => {
+      const next = new Set(current);
+      if (isChosen) next.add(lineId);
+      else next.delete(lineId);
+      return next;
+    });
+  const tick = async (arrived: boolean) => {
+    const result = await markArrived({ orderId: id, lineIds: chosenIds, arrived });
+    if (!result.data) return;
+    setChosen(new Set());
+    const next = result.data.data;
+    const count = chosenIds.length === 1 ? "1 product" : `${chosenIds.length} products`;
+    setNotice(
+      arrived
+        ? next.status === "received"
+          ? `${count} marked as arrived. Every product arrived: the order is completed. Add them to stock, or register the new ones.`
+          : `${count} marked as arrived. Add them to stock, or register the new ones.`
+        : `${count} marked as not arrived yet.`,
+    );
+  };
+  const changeQuantity = async (line: OrderLine, quantity: number) => {
+    const result = await updateLine({ orderId: id, lineId: line.id, quantity });
+    if (result.data) setNotice("");
+  };
   const nothingArrived = order.receivedUnits === 0 && order.lines.every((line) => line.receivedQuantity === 0);
   const close = () => setDialog(null);
   const done = (message: string) => {
@@ -88,7 +126,7 @@ export function OrderView({ id }: { id: string }) {
   const title = `${order.code}${order.name ? ` · ${order.name}` : ""}`;
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className={clsx("space-y-5 sm:space-y-6", chosenIds.length && "pb-20")}>
       <PageHeader
         title={title}
         backHref="/orders"
@@ -133,7 +171,12 @@ export function OrderView({ id }: { id: string }) {
       <dl className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-gray-200 bg-white p-4">
           <dt className="text-sm text-gray-500">Total</dt>
-          <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{formatMoney(order.totals.etb)}</dd>
+          <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{formatMoney(order.totals.total)}</dd>
+          {order.totals.hostess > 0 && (
+            <dd className="mt-0.5 text-xs text-gray-500">
+              Products {formatMoney(order.totals.etb)} + hostess {formatMoney(order.totals.hostess)} ({formatMoney(order.hostessPrice ?? 0)} × {order.units})
+            </dd>
+          )}
           {order.totals.usd > 0 && <dd className="mt-0.5 text-xs text-gray-500">{formatMoney(order.totals.usd, "USD")} of it priced in dollars</dd>}
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-4">
@@ -144,9 +187,11 @@ export function OrderView({ id }: { id: string }) {
         <div className="rounded-xl border border-gray-200 bg-white p-4">
           <dt className="text-sm text-gray-500">Arrived</dt>
           <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">
-            {order.receivedUnits} <span className="text-base font-normal text-gray-500">of {order.units} units</span>
+            {order.arrivedLines} <span className="text-base font-normal text-gray-500">of {order.lineCount} products</span>
           </dd>
-          <dd className="mt-0.5 text-xs text-gray-500">Added to stock from this order</dd>
+          <dd className="mt-0.5 text-xs text-gray-500">
+            {order.receivedUnits} of {order.units} units added to stock
+          </dd>
         </div>
       </dl>
 
@@ -159,8 +204,19 @@ export function OrderView({ id }: { id: string }) {
         </p>
       )}
       {order.status === "cancelled" && <Alert>This order is cancelled. Reopen it to change it.</Alert>}
+      {order.status === "received" && (
+        <p className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>Completed: every product arrived. You can still add them to stock or register the new ones.</span>
+        </p>
+      )}
+      {canTick && order.status !== "received" && order.status !== "draft" && (
+        <p className="text-sm text-gray-600">Products can arrive on different days. Tick the ones that arrived and mark them as arrived.</p>
+      )}
       {notice && <Alert type="success">{notice}</Alert>}
-      {(exportError || orderState.error) && <Alert>{exportError || getErrorMessage(orderState.error)}</Alert>}
+      {(exportError || orderState.error || lineState.error || arrivedState.error) && (
+        <Alert>{exportError || getErrorMessage(orderState.error || lineState.error || arrivedState.error)}</Alert>
+      )}
 
       <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
         {order.lines.length === 0 ? (
@@ -175,11 +231,38 @@ export function OrderView({ id }: { id: string }) {
           </div>
         ) : (
           <ul className="divide-y divide-gray-100">
+            {canTick && (
+              <li className="flex items-center gap-2 bg-gray-50 px-4 py-1.5 text-sm text-gray-600">
+                <label className="flex cursor-pointer items-center gap-3">
+                  <span className="flex size-6 items-center justify-center">
+                    <input
+                      type="checkbox"
+                      checked={isAllChosen}
+                      onChange={(event) => setChosen(event.target.checked ? new Set(order.lines.map((line) => line.id)) : new Set())}
+                      className="size-4.5 cursor-pointer accent-brand-600"
+                    />
+                  </span>
+                  Choose all
+                </label>
+              </li>
+            )}
             {order.lines.map((line) => {
               const isAllIn = line.receivedQuantity >= line.quantity;
+              const min = Math.max(1, line.receivedQuantity);
               return (
-                <li key={line.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+                <li key={line.id} className={clsx("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3", chosen.has(line.id) && "bg-brand-50/50")}>
                   <div className="flex min-w-0 flex-1 basis-72 items-center gap-3">
+                    {canTick && (
+                      <label className="flex size-6 shrink-0 cursor-pointer items-center justify-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`Choose ${line.name}`}
+                          checked={chosen.has(line.id)}
+                          onChange={(event) => choose(line.id, event.target.checked)}
+                          className="size-4.5 cursor-pointer accent-brand-600"
+                        />
+                      </label>
+                    )}
                     <LinePhoto line={line} />
                     <div className="min-w-0">
                       <p className="font-medium break-words text-gray-900">
@@ -211,6 +294,13 @@ export function OrderView({ id }: { id: string }) {
                       </p>
                     </div>
                   </div>
+                  {canEdit ? (
+                    <div className="flex items-center gap-1" role="group" aria-label={`Quantity of ${line.name}`}>
+                      <IconButton icon={Minus} label={`One less ${line.name}`} disabled={line.quantity <= min || lineState.isLoading} onClick={() => changeQuantity(line, line.quantity - 1)} />
+                      <span className="w-10 text-center text-sm font-semibold text-gray-900 tabular-nums">{line.quantity}</span>
+                      <IconButton icon={Plus} label={`One more ${line.name}`} disabled={lineState.isLoading} onClick={() => changeQuantity(line, line.quantity + 1)} />
+                    </div>
+                  ) : null}
                   <div className="text-right text-sm tabular-nums">
                     <p className="text-gray-600">
                       {line.quantity} × {formatMoney(line.unitPrice, line.currency)}
@@ -221,12 +311,27 @@ export function OrderView({ id }: { id: string }) {
                         = {formatMoney(line.totalEtb)} · {line.rateName ?? "typed rate"} {line.rate}
                       </p>
                     )}
+                    {order.hostessPrice ? (
+                      <p className="text-xs text-gray-500">
+                        With hostess: {formatMoney(line.unitCostEtb)} each · {formatMoney(line.totalCostEtb)}
+                      </p>
+                    ) : null}
                   </div>
-                  <div className="min-w-24 text-center text-xs">
-                    <span className={clsx("inline-flex items-center gap-1 font-medium", isAllIn ? "text-emerald-700" : line.receivedQuantity ? "text-amber-700" : "text-gray-500")}>
-                      {isAllIn && <CheckCircle2 className="size-3.5" aria-hidden />}
-                      {line.receivedQuantity} of {line.quantity} arrived
-                    </span>
+                  <div className="min-w-28 space-y-0.5 text-center text-xs">
+                    {line.isArrived ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                        <CheckCircle2 className="size-3.5" aria-hidden /> Arrived{line.arrivedAt ? ` ${formatDay(line.arrivedAt)}` : ""}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 font-medium text-gray-500">
+                        <CircleDashed className="size-3.5" aria-hidden /> Not arrived
+                      </span>
+                    )}
+                    {!line.isNew && (
+                      <p className={clsx(isAllIn ? "text-emerald-700" : line.receivedQuantity ? "text-amber-700" : "text-gray-500")}>
+                        {line.receivedQuantity} of {line.quantity} in stock
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-1">
                     {order.status !== "cancelled" && !line.isNew && !isAllIn && (
@@ -237,7 +342,7 @@ export function OrderView({ id }: { id: string }) {
                     {order.status !== "cancelled" && line.isNew && (
                       <>
                         <Link
-                          href={`/products/new?name=${encodeURIComponent(line.name)}`}
+                          href={`/products/new?name=${encodeURIComponent(line.typedName ?? line.name)}`}
                           target="_blank"
                           className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:border-brand-300"
                         >
@@ -288,6 +393,25 @@ export function OrderView({ id }: { id: string }) {
         )}
       </div>
 
+      {chosenIds.length > 0 && (
+        // Above the phone's bottom menu
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 lg:bottom-6 lg:pl-64">
+          <div role="region" aria-label="Chosen products" className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-gray-900 py-2 pr-2 pl-4 text-sm text-white shadow-xl">
+            <span className="whitespace-nowrap">
+              <strong className="font-semibold">{chosenIds.length}</strong> chosen
+            </span>
+            <Button type="button" className="ml-2" disabled={arrivedState.isLoading} onClick={() => tick(true)}>
+              <CheckCircle2 className="size-4" aria-hidden /> Mark as arrived
+            </Button>
+            <Button type="button" variant="secondary" disabled={arrivedState.isLoading} onClick={() => tick(false)}>
+              Not arrived
+            </Button>
+            <button type="button" onClick={() => setChosen(new Set())} aria-label="Clear the choice" className="flex size-10 items-center justify-center rounded-lg hover:bg-white/10">
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
       {dialog?.type === "add" && <AddLineDialog orderId={id} onClose={close} onDone={done} />}
       {dialog?.type === "edit" && <EditLineDialog orderId={id} line={dialog.line} onClose={close} onDone={done} />}
       {dialog?.type === "link" && <LinkProductDialog orderId={id} line={dialog.line} onClose={close} onDone={done} />}

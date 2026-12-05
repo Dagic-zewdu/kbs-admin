@@ -47,6 +47,7 @@ export function AddLineDialog({ orderId, onClose, onDone }: { orderId: string; o
   const [picked, setPicked] = useState<ProductSummary | null>(null);
   const [variationId, setVariationId] = useState<string | null>(null);
   const [url, setUrl] = useState("");
+  const [variant, setVariant] = useState("");
   const [photo, setPhoto] = useState<{ id: string; url: string | null } | null>(null);
   const [quantity, setQuantity] = useState("1");
   const [priceText, setPriceText] = useState("");
@@ -68,10 +69,14 @@ export function AddLineDialog({ orderId, onClose, onDone }: { orderId: string; o
     setLocalError("");
     const product = picked
       ? { variationId: needsVariation ? variationId! : variations[0].id }
-      : { name: text.trim(), url: url.trim() || null, photoFileId: photo?.id ?? null };
+      : { name: text.trim(), variantName: variant.trim() || null, url: url.trim() || null, photoFileId: photo?.id ?? null };
     const result = await add({ orderId, lines: [{ ...product, ...price, quantity: units, note: note.trim() || null }] });
     if (result.data) {
-      const label = picked ? (needsVariation ? `${picked.name} · ${variations.find((item) => item.id === variationId)?.name}` : picked.name) : text.trim();
+      const label = picked
+        ? needsVariation
+          ? `${picked.name} · ${variations.find((item) => item.id === variationId)?.name}`
+          : picked.name
+        : [text.trim(), variant.trim()].filter(Boolean).join(" · ");
       onDone(`${label} added (${units} × ${formatMoney(price.unitPrice, price.currency)}).`);
     }
   };
@@ -111,6 +116,9 @@ export function AddLineDialog({ orderId, onClose, onDone }: { orderId: string; o
       )}
       {!picked && text.trim() && (
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Size or shade (optional)">
+            <input value={variant} onChange={(event) => setVariant(event.target.value)} maxLength={80} placeholder="50 ml" className={inputClasses} />
+          </Field>
           <Field label="Link (optional)">
             <input value={url} onChange={(event) => setUrl(event.target.value)} inputMode="url" maxLength={1000} placeholder="https://…" className={inputClasses} />
           </Field>
@@ -132,7 +140,8 @@ export function AddLineDialog({ orderId, onClose, onDone }: { orderId: string; o
 /** Change an order product: quantity, price and note; for a new product its name, link and photo */
 export function EditLineDialog({ orderId, line, onClose, onDone }: { orderId: string; line: OrderLine; onClose: () => void; onDone: (message: string) => void }) {
   const rates = useRates();
-  const [name, setName] = useState(line.name);
+  const [name, setName] = useState(line.typedName ?? line.name);
+  const [variant, setVariant] = useState(line.variantName ?? "");
   const [url, setUrl] = useState(line.url ?? "");
   const [photo, setPhoto] = useState<{ id: string; url: string | null } | null>(line.photo?.isOwn ? { id: line.photo.fileId, url: line.photo.url } : null);
   const [quantity, setQuantity] = useState(String(line.quantity));
@@ -158,7 +167,7 @@ export function EditLineDialog({ orderId, line, onClose, onDone }: { orderId: st
       ...price,
       quantity: units,
       note: note.trim() || null,
-      ...(line.isNew ? { name: name.trim(), url: url.trim() || null, photoFileId: photo?.id ?? null } : {}),
+      ...(line.isNew ? { name: name.trim(), variantName: variant.trim() || null, url: url.trim() || null, photoFileId: photo?.id ?? null } : {}),
     });
     if (result.data) onDone("Saved.");
   };
@@ -167,9 +176,14 @@ export function EditLineDialog({ orderId, line, onClose, onDone }: { orderId: st
     <FormDialog title={`Edit ${line.name}`} submitLabel="Save" isLoading={updateState.isLoading} error={localError || getErrorMessage(updateState.error)} onSubmit={submit} onClose={onClose}>
       {line.isNew ? (
         <>
-          <Field label="Product name" isRequired>
-            <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} className={inputClasses} />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+            <Field label="Product name" isRequired>
+              <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} className={inputClasses} />
+            </Field>
+            <Field label="Size or shade">
+              <input value={variant} onChange={(event) => setVariant(event.target.value)} maxLength={80} placeholder="50 ml" className={inputClasses} />
+            </Field>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Link (optional)">
               <input value={url} onChange={(event) => setUrl(event.target.value)} inputMode="url" maxLength={1000} placeholder="https://…" className={inputClasses} />
@@ -194,7 +208,7 @@ export function EditLineDialog({ orderId, line, onClose, onDone }: { orderId: st
 
 /** A new product on the order was registered: pick it, so the order line can go into stock */
 export function LinkProductDialog({ orderId, line, onClose, onDone }: { orderId: string; line: OrderLine; onClose: () => void; onDone: (message: string) => void }) {
-  const [text, setText] = useState(line.name);
+  const [text, setText] = useState(line.typedName ?? line.name);
   const [picked, setPicked] = useState<ProductSummary | null>(null);
   const [variationId, setVariationId] = useState<string | null>(null);
   const [localError, setLocalError] = useState("");

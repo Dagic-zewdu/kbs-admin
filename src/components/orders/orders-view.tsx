@@ -23,8 +23,8 @@ const FILTERS: { value: ListOrdersArgs["status"]; label: string }[] = [
   { value: "all", label: "All" },
   { value: "draft", label: "Draft" },
   { value: "ordered", label: "Ordered" },
-  { value: "partly_received", label: "Partly received" },
-  { value: "received", label: "Received" },
+  { value: "partly_received", label: "Partly arrived" },
+  { value: "received", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
 ];
 
@@ -66,7 +66,8 @@ export function OrdersView() {
         <dl className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-gray-200 bg-white p-4">
             <dt className="text-sm text-gray-500">Total of {status === "all" ? "all" : filterLabel} orders</dt>
-            <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{formatMoney(result.totals.etb)}</dd>
+            <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{formatMoney(result.totals.total)}</dd>
+            {result.totals.hostess > 0 && <dd className="mt-0.5 text-xs text-gray-500">With {formatMoney(result.totals.hostess)} hostess price</dd>}
             {status === "all" && <dd className="mt-0.5 text-xs text-gray-500">Cancelled orders not counted</dd>}
           </div>
           <div className="rounded-xl border border-gray-200 bg-white p-4">
@@ -138,13 +139,14 @@ export function OrdersView() {
                       <OrderStatusBadge status={order.status} />
                     </p>
                     <p className="mt-0.5 text-xs text-gray-500">
-                      {[order.supplier?.name ?? "No supplier", `${order.lineCount} ${order.lineCount === 1 ? "product" : "products"}, ${order.units} units`, order.receivedUnits > 0 && `${order.receivedUnits} arrived`, formatDateTime(order.orderedAt ?? order.createdAt)]
+                      {[order.supplier?.name ?? "No supplier", `${order.lineCount} ${order.lineCount === 1 ? "product" : "products"}, ${order.units} units`, order.arrivedLines > 0 && `${order.arrivedLines} of ${order.lineCount} arrived`, formatDateTime(order.orderedAt ?? order.createdAt)]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
                   </div>
                   <div className="text-right tabular-nums">
-                    <p className="font-semibold text-gray-900">{formatMoney(order.totals.etb)}</p>
+                    <p className="font-semibold text-gray-900">{formatMoney(order.totals.total)}</p>
+                    {order.totals.hostess > 0 && <p className="text-xs text-gray-500">with hostess {formatMoney(order.totals.hostess)}</p>}
                     {order.totals.usd > 0 && <p className="text-xs text-gray-500">{formatMoney(order.totals.usd, "USD")} in dollars</p>}
                   </div>
                 </Link>

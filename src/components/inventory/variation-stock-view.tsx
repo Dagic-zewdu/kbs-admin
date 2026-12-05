@@ -1,8 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDownUp, Loader2, Pencil, Minus, Plus, Printer } from "lucide-react";
+import { ArrowDownUp, ClipboardList, Loader2, Pencil, Minus, Plus, Printer } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AddToOrderDialog } from "@/components/orders/add-to-order-dialog";
 import { useState } from "react";
 import { VariationBarcodes } from "@/components/barcode/variation-barcodes";
 import { Alert } from "@/components/ui/alert";
@@ -25,10 +27,11 @@ import { PaymentBadge } from "@/components/suppliers/payment-badge";
 import { usePayDeliveryMutation } from "@/store/api/suppliers.api";
 
 
-type OpenDialog = { type: "receive" | "reduce" | "labels" } | { type: "edit" | "adjust" | "pay"; batch: Batch } | null;
+type OpenDialog = { type: "receive" | "reduce" | "labels" | "order" } | { type: "edit" | "adjust" | "pay"; batch: Batch } | null;
 
 /** One variation: its batches and what happened to its stock */
 export function VariationStockView({ id }: { id: string }) {
+  const router = useRouter();
   const { data, isLoading, error } = useGetVariationStockQuery(id);
   const settings = useGetSettingsQuery().data?.data;
   const [dialog, setDialog] = useState<OpenDialog>(null);
@@ -55,6 +58,9 @@ export function VariationStockView({ id }: { id: string }) {
           <>
             <Button type="button" variant="secondary" onClick={() => setDialog({ type: "labels" })}>
               <Printer className="size-4" aria-hidden /> Print labels
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setDialog({ type: "order" })}>
+              <ClipboardList className="size-4" aria-hidden /> Add to order
             </Button>
             <Button type="button" variant="secondary" onClick={() => setDialog({ type: "reduce" })} disabled={stock.onHand + stock.expired === 0}>
               <Minus className="size-4" aria-hidden /> Decrease
@@ -171,6 +177,27 @@ export function VariationStockView({ id }: { id: string }) {
             },
           ]}
           onClose={close}
+        />
+      )}
+      {dialog?.type === "order" && (
+        <AddToOrderDialog
+          candidates={[
+            {
+              key: id,
+              name: title,
+              photoUrl: product.photoUrl ?? null,
+              isNew: false,
+              url: null,
+              quantity: 1,
+              variationId: id,
+              hint: `${stock.onHand} in stock`,
+            },
+          ]}
+          onClose={close}
+          onDone={(orderId) => {
+            close();
+            router.push(`/orders/${orderId}`);
+          }}
         />
       )}
       {dialog?.type === "reduce" && <DecreaseDialog variationId={id} onHand={stock.onHand} expired={stock.expired} onClose={close} onDone={done} />}

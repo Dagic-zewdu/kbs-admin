@@ -5,6 +5,8 @@ export interface ExchangeRate {
   id: string;
   name: string;
   rate: number;
+  /** Chosen first on orders priced in USD */
+  isDefault: boolean;
   updatedAt: string;
 }
 
@@ -17,6 +19,10 @@ export interface OrderTotals {
   etb: number;
   /** Lines priced in USD, in USD */
   usd: number;
+  /** Hostess price × units, ETB */
+  hostess: number;
+  /** etb + hostess */
+  total: number;
 }
 
 export interface OrderSummary {
@@ -27,11 +33,15 @@ export interface OrderSummary {
   name: string | null;
   supplier: { id: string; name: string } | null;
   note: string | null;
+  /** ETB per unit paid to the person who brings the goods; null = off */
+  hostessPrice: number | null;
   status: OrderStatus;
   orderedAt: string | null;
   lineCount: number;
   units: number;
   receivedUnits: number;
+  /** Products ticked as arrived (or all added to stock) */
+  arrivedLines: number;
   totals: OrderTotals;
   by: string | null;
   createdAt: string;
@@ -42,7 +52,12 @@ export interface OrderLine {
   id: string;
   /** Not registered yet: register it before adding to stock */
   isNew: boolean;
+  /** With the size or shade */
   name: string;
+  /** New products: the name without the size or shade */
+  typedName: string | null;
+  /** New products: size or shade ("50 ml") */
+  variantName: string | null;
   variation: { id: string; name: string | null; sku: string; product: { id: string; name: string; status: string } } | null;
   url: string | null;
   photo: { fileId: string; url: string | null; isOwn: boolean } | null;
@@ -55,7 +70,14 @@ export interface OrderLine {
   unitPriceEtb: number;
   total: number;
   totalEtb: number;
+  /** unitPriceEtb + the order's hostess price */
+  unitCostEtb: number;
+  totalCostEtb: number;
+  /** Units added to stock */
   receivedQuantity: number;
+  arrivedAt: string | null;
+  /** Ticked as arrived, or all of it added to stock */
+  isArrived: boolean;
   note: string | null;
   wishlists: { id: string; asked: number; wishlistId: string; wishlistName: string }[];
 }
@@ -84,6 +106,7 @@ export interface OrderPrice {
 export interface OrderLineInput extends OrderPrice {
   variationId?: string;
   name?: string;
+  variantName?: string | null;
   wishlistItemId?: string;
   url?: string | null;
   photoFileId?: string | null;
@@ -95,6 +118,7 @@ export interface UpdateOrderLine extends Partial<OrderPrice> {
   quantity?: number;
   note?: string | null;
   name?: string;
+  variantName?: string | null;
   url?: string | null;
   photoFileId?: string | null;
   variationId?: string;
@@ -105,7 +129,7 @@ export type ReceiveOrderLine = ReceiveStock;
 export const orderStatusLabels: Record<OrderStatus, string> = {
   draft: "Draft",
   ordered: "Ordered",
-  partly_received: "Partly received",
-  received: "Received",
+  partly_received: "Partly arrived",
+  received: "Completed",
   cancelled: "Cancelled",
 };

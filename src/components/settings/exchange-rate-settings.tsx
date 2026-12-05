@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDown, ArrowUp, DollarSign, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, DollarSign, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Field, inputClasses } from "@/components/inventory/field";
 import { FormDialog } from "@/components/inventory/form-dialog";
@@ -72,6 +72,7 @@ function RateDialog({ rate, onClose }: { rate: ExchangeRate | null; onClose: (me
 export function ExchangeRateSettings({ canEdit }: { canEdit: boolean }) {
   const { data, isLoading } = useListExchangeRatesQuery();
   const [reorder] = useReorderExchangeRatesMutation();
+  const [update] = useUpdateExchangeRateMutation();
   const [remove, removeState] = useDeleteExchangeRateMutation();
   const [editing, setEditing] = useState<ExchangeRate | null | "new">(null);
   const [deleting, setDeleting] = useState<ExchangeRate | null>(null);
@@ -85,7 +86,9 @@ export function ExchangeRateSettings({ canEdit }: { canEdit: boolean }) {
           <h2 className="flex items-center gap-2 text-base font-semibold text-gray-900">
             <DollarSign className="size-4 text-gray-400" aria-hidden /> Exchange rates (1 USD in ETB)
           </h2>
-          <p className="mt-1 text-sm text-gray-500">Picked when a supplier order is priced in USD. You can also type any rate on the order.</p>
+          <p className="mt-1 text-sm text-gray-500">
+            Picked when a supplier order is priced in USD; the default (★) is chosen first. You can also type any rate on the order.
+          </p>
         </div>
         {canEdit && (
           <button type="button" onClick={() => setEditing("new")} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
@@ -102,7 +105,10 @@ export function ExchangeRateSettings({ canEdit }: { canEdit: boolean }) {
         <ul className="divide-y divide-gray-100 rounded-lg border border-gray-100">
           {rates.map((rate, index) => (
             <li key={rate.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-              <span className="min-w-0 flex-1 font-medium text-gray-900">{rate.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="font-medium text-gray-900">{rate.name}</span>
+                {rate.isDefault && <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">Default</span>}
+              </span>
               <span className="text-gray-700 tabular-nums">
                 1 USD = <strong className="font-semibold text-gray-900">{formatRate(rate.rate)}</strong> ETB
               </span>
@@ -113,6 +119,19 @@ export function ExchangeRateSettings({ canEdit }: { canEdit: boolean }) {
                   </button>
                   <button type="button" className={iconButton} disabled={index === rates.length - 1} onClick={() => reorder(move(rates, index, 1))} aria-label={`Move ${rate.name} down`}>
                     <ArrowDown className="size-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className={clsx(iconButton, rate.isDefault && "text-brand-600")}
+                    disabled={rate.isDefault}
+                    onClick={async () => {
+                      const result = await update({ id: rate.id, isDefault: true });
+                      if (result.data) setNotice(`${rate.name} is now the default.`);
+                    }}
+                    aria-label={rate.isDefault ? `${rate.name} is the default` : `Make ${rate.name} the default`}
+                    title={rate.isDefault ? "The default" : "Make it the default"}
+                  >
+                    <Star className={clsx("size-4", rate.isDefault && "fill-current")} aria-hidden />
                   </button>
                   <button type="button" className={iconButton} onClick={() => setEditing(rate)} aria-label={`Edit ${rate.name}`}>
                     <Pencil className="size-4" aria-hidden />

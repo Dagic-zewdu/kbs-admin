@@ -9,11 +9,14 @@ import { useCreateOrderMutation, useUpdateOrderMutation } from "@/store/api/orde
 import { useGetSupplierQuery } from "@/store/api/suppliers.api";
 import type { OrderSummary } from "@/types/order";
 import type { Supplier } from "@/types/supplier";
+import { HostessField, hostessFormOf, toHostessPrice } from "./hostess-field";
 
 /** Name, supplier and note of an order. All optional: the order number is enough. */
 export function OrderDialog({ order, onClose, onDone }: { order?: OrderSummary; onClose: () => void; onDone: (id: string, message: string) => void }) {
   const [name, setName] = useState(order?.name ?? "");
   const [note, setNote] = useState(order?.note ?? "");
+  const [hostess, setHostess] = useState(hostessFormOf(order?.hostessPrice));
+  const [localError, setLocalError] = useState("");
   // The saved supplier, until another one is chosen
   const [chosen, setChosen] = useState<Supplier | null | undefined>(undefined);
   const saved = useGetSupplierQuery(order?.supplier?.id ?? "", { skip: !order?.supplier }).data?.data ?? null;
@@ -22,7 +25,10 @@ export function OrderDialog({ order, onClose, onDone }: { order?: OrderSummary; 
   const [update, updateState] = useUpdateOrderMutation();
 
   const submit = async () => {
-    const body = { name: name.trim() || null, note: note.trim() || null, supplierId: supplier?.id ?? null };
+    const hostessPrice = toHostessPrice(hostess);
+    if (typeof hostessPrice === "string") return setLocalError(hostessPrice);
+    setLocalError("");
+    const body = { name: name.trim() || null, note: note.trim() || null, supplierId: supplier?.id ?? null, hostessPrice };
     if (order) {
       const result = await update({ id: order.id, ...body, ...(chosen === undefined ? { supplierId: undefined } : {}) });
       if (result.data) onDone(order.id, "Order saved.");
@@ -37,7 +43,7 @@ export function OrderDialog({ order, onClose, onDone }: { order?: OrderSummary; 
       title={order ? `Edit ${order.code}` : "New supplier order"}
       submitLabel={order ? "Save" : "Create order"}
       isLoading={createState.isLoading || updateState.isLoading}
-      error={getErrorMessage(createState.error || updateState.error)}
+      error={localError || getErrorMessage(createState.error || updateState.error)}
       onSubmit={submit}
       onClose={onClose}
     >
@@ -48,6 +54,7 @@ export function OrderDialog({ order, onClose, onDone }: { order?: OrderSummary; 
       <Field label="Note (optional)">
         <input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} placeholder="Ship by air" className={inputClasses} />
       </Field>
+      <HostessField value={hostess} onChange={(value) => (setHostess(value), setLocalError(""))} />
     </FormDialog>
   );
 }

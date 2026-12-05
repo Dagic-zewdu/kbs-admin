@@ -29,6 +29,9 @@ export const currencyOf = (price: { currency: OrderCurrency; rate: number | null
   return same ? { currency: "USD", rateChoice: same.id, rateText: "" } : { currency: "USD", rateChoice: TYPED_RATE, rateText: String(price.rate ?? "") };
 };
 
+/** The rate an order picks first: the default one (Bank rate), else the first */
+export const defaultRate = (rates: ExchangeRate[]) => rates.find((rate) => rate.isDefault) ?? rates[0];
+
 /** The rate in use: ETB for 1 USD, and its Settings name; null while it's missing */
 export const rateOf = (form: CurrencyForm, rates: ExchangeRate[]) => {
   if (form.currency === "ETB") return { rate: 1, rateName: null };
@@ -36,7 +39,7 @@ export const rateOf = (form: CurrencyForm, rates: ExchangeRate[]) => {
     const typed = Number(form.rateText);
     return typed > 0 ? { rate: typed, rateName: null } : null;
   }
-  const chosen = rates.find((rate) => rate.id === (form.rateChoice || rates[0]?.id));
+  const chosen = rates.find((rate) => rate.id === (form.rateChoice || defaultRate(rates)?.id));
   return chosen ? { rate: chosen.rate, rateName: chosen.name } : null;
 };
 
@@ -62,7 +65,7 @@ export const useRates = () => useListExchangeRatesQuery().data?.data ?? [];
 
 /** ETB or USD, and for USD the exchange rate: one from Settings or typed */
 export function CurrencyFields({ value, onChange, rates }: { value: CurrencyForm; onChange: (value: CurrencyForm) => void; rates: ExchangeRate[] }) {
-  const rateChoice = value.rateChoice || rates[0]?.id || TYPED_RATE;
+  const rateChoice = value.rateChoice || defaultRate(rates)?.id || TYPED_RATE;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <fieldset>
@@ -92,7 +95,7 @@ export function CurrencyFields({ value, onChange, rates }: { value: CurrencyForm
             value={rateChoice}
             onChange={(choice) => onChange({ ...value, rateChoice: choice ?? TYPED_RATE })}
             options={[
-              ...rates.map((rate) => ({ value: rate.id, label: rate.name, description: `1 USD = ${formatRate(rate.rate)} ETB` })),
+              ...rates.map((rate) => ({ value: rate.id, label: rate.isDefault ? `${rate.name} (default)` : rate.name, description: `1 USD = ${formatRate(rate.rate)} ETB` })),
               { value: TYPED_RATE, label: "Type a rate", description: "Any rate for this order" },
             ]}
           />

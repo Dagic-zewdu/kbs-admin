@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ClipboardList, ExternalLink, Heart, Loader2, Lock, LockOpen, Minus, Package, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ClipboardList, ExternalLink, Heart, Loader2, Lock, LockOpen, Minus, Package, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,7 +21,7 @@ import { AddItemDialog, EditItemDialog } from "./item-dialog";
 import { WishlistOrderBadge, WishlistStatusBadge } from "./status-badge";
 import { WishlistDialog } from "./wishlist-dialog";
 
-type OpenDialog = { type: "add" | "rename" | "close" | "delete" | "order" } | { type: "edit" | "remove"; item: WishlistItem } | null;
+type OpenDialog = { type: "add" | "rename" | "close" | "delete" } | { type: "edit" | "remove"; item: WishlistItem } | { type: "order"; items: WishlistItem[] } | null;
 
 function ItemPhoto({ item }: { item: WishlistItem }) {
   if (item.photo?.url) {
@@ -90,7 +90,7 @@ export function WishlistView({ id }: { id: string }) {
     });
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className={clsx("space-y-5 sm:space-y-6", chosenItems.length && "pb-20")}>
       <PageHeader
         title={wishlist.name}
         backHref="/wishlists"
@@ -104,11 +104,6 @@ export function WishlistView({ id }: { id: string }) {
             {isOpen && (
               <Button type="button" variant="secondary" onClick={() => setDialog({ type: "rename" })}>
                 <Pencil className="size-4" aria-hidden /> Edit
-              </Button>
-            )}
-            {notOrdered.length > 0 && (
-              <Button type="button" variant="secondary" onClick={() => setDialog({ type: "order" })}>
-                <ClipboardList className="size-4" aria-hidden /> {chosenItems.length ? `Order ${chosenItems.length} chosen` : "Change to order"}
               </Button>
             )}
             {isOpen && (
@@ -217,6 +212,7 @@ export function WishlistView({ id }: { id: string }) {
                     <strong className="block text-lg leading-tight font-semibold text-gray-900 tabular-nums">{item.quantity}</strong> asked
                   </span>
                   {isOpen && <IconButton icon={Plus} label={`One more ask for ${item.name}`} onClick={() => changeAsked(item, 1)} disabled={busyItem === item.id} />}
+                  {!item.order && <IconButton icon={ClipboardList} label={`Change ${item.name} to an order`} onClick={() => setDialog({ type: "order", items: [item] })} />}
                   {isOpen && (
                     <>
                       <IconButton icon={Pencil} label={`Edit ${item.name}`} onClick={() => setDialog({ type: "edit", item })} />
@@ -238,10 +234,26 @@ export function WishlistView({ id }: { id: string }) {
         </div>
       )}
 
+      {chosenItems.length > 0 && (
+        // Above the phone's bottom menu
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 lg:bottom-6 lg:pl-64">
+          <div role="region" aria-label="Chosen products" className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-gray-900 py-2 pr-2 pl-4 text-sm text-white shadow-xl">
+            <span className="whitespace-nowrap">
+              <strong className="font-semibold">{chosenItems.length}</strong> chosen
+            </span>
+            <Button type="button" className="ml-2" onClick={() => setDialog({ type: "order", items: chosenItems })}>
+              <ClipboardList className="size-4" aria-hidden /> Change to order
+            </Button>
+            <button type="button" onClick={() => setChosen(new Set())} aria-label="Clear the choice" className="flex size-10 items-center justify-center rounded-lg hover:bg-white/10">
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
       {dialog?.type === "add" && <AddItemDialog wishlistId={id} onClose={close} onDone={done} />}
       {dialog?.type === "order" && (
         <AddToOrderDialog
-          candidates={(chosenItems.length ? chosenItems : notOrdered).map(toCandidate)}
+          candidates={dialog.items.map(toCandidate)}
           onClose={close}
           onDone={(orderId, message) => {
             setChosen(new Set());

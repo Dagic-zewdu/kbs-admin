@@ -21,7 +21,7 @@ export const ordersApi = baseApi.injectEndpoints({
       query: (body) => ({ url: "/admin/settings/exchange-rates", method: "POST", body }),
       invalidatesTags: ["ExchangeRates"],
     }),
-    updateExchangeRate: build.mutation<ApiResponse<ExchangeRate>, { id: string; name?: string; rate?: number }>({
+    updateExchangeRate: build.mutation<ApiResponse<ExchangeRate>, { id: string; name?: string; rate?: number; isDefault?: true }>({
       query: ({ id, ...body }) => ({ url: `/admin/settings/exchange-rates/${id}`, method: "PATCH", body }),
       invalidatesTags: ["ExchangeRates"],
     }),
@@ -42,11 +42,17 @@ export const ordersApi = baseApi.injectEndpoints({
       query: (id) => `/admin/orders/${id}`,
       providesTags: ["Orders"],
     }),
-    createOrder: build.mutation<ApiResponse<Order>, { name?: string | null; supplierId?: string | null; note?: string | null; lines?: OrderLineInput[] }>({
+    createOrder: build.mutation<
+      ApiResponse<Order>,
+      { name?: string | null; supplierId?: string | null; note?: string | null; hostessPrice?: number | null; lines?: OrderLineInput[] }
+    >({
       query: (body) => ({ url: "/admin/orders", method: "POST", body }),
       invalidatesTags: ["Orders", "Wishlists"],
     }),
-    updateOrder: build.mutation<ApiResponse<Order>, { id: string; name?: string | null; supplierId?: string | null; note?: string | null; status?: "draft" | "ordered" | "cancelled" }>({
+    updateOrder: build.mutation<
+      ApiResponse<Order>,
+      { id: string; name?: string | null; supplierId?: string | null; note?: string | null; hostessPrice?: number | null; status?: "draft" | "ordered" | "cancelled" }
+    >({
       query: ({ id, ...body }) => ({ url: `/admin/orders/${id}`, method: "PATCH", body }),
       invalidatesTags: ["Orders", "Wishlists"],
     }),
@@ -65,6 +71,10 @@ export const ordersApi = baseApi.injectEndpoints({
     removeOrderLine: build.mutation<ApiResponse<Order>, { orderId: string; lineId: string }>({
       query: ({ orderId, lineId }) => ({ url: `/admin/orders/${orderId}/lines/${lineId}`, method: "DELETE" }),
       invalidatesTags: ["Orders", "Wishlists"],
+    }),
+    markArrived: build.mutation<ApiResponse<Order>, { orderId: string; lineIds: string[]; arrived: boolean }>({
+      query: ({ orderId, ...body }) => ({ url: `/admin/orders/${orderId}/arrived`, method: "POST", body }),
+      invalidatesTags: ["Orders"],
     }),
     receiveOrderLine: build.mutation<ApiResponse<Order>, ReceiveOrderLine & { orderId: string; lineId: string }>({
       query: ({ orderId, lineId, ...body }) => ({ url: `/admin/orders/${orderId}/lines/${lineId}/receive`, method: "POST", body }),
@@ -88,4 +98,5 @@ export const {
   useUpdateOrderLineMutation,
   useRemoveOrderLineMutation,
   useReceiveOrderLineMutation,
+  useMarkArrivedMutation,
 } = ordersApi;
