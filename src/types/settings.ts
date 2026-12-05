@@ -13,4 +13,9 @@ export interface CompanySettings {
   titheRate: number;
   /** Days before it owe no tithe */
   titheStartDate: string | null;
+  /** New products alert when units in stock are at or under this (0 = no alert) */
+  defaultLowStockLevel: number;
 }
+
+/** Settings change. applyLowStockToAll also sets every product's alert to defaultLowStockLevel */
+export type UpdateSettings = Partial<CompanySettings> & { applyLowStockToAll?: boolean };

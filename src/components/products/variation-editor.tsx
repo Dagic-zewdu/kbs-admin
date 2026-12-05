@@ -50,7 +50,8 @@ export const emptyVariation = (): VariationRow => ({
   costPrice: "",
   price: "",
   compareAtPrice: "",
-  lowStockLevel: "1",
+  // Empty: the company default (Settings)
+  lowStockLevel: "",
   newBatch: emptyBatch,
 });
 
@@ -276,12 +277,12 @@ function VariationFields({ type, row, onChange, onStockChange, productId, expiry
             className={fullWidth}
           />
         </Field>
-        <Field label="Low-stock alert at (optional)">
+        <Field label={`Low-stock alert at (default ${settings?.defaultLowStockLevel ?? 1})`}>
           <input
             inputMode="numeric"
             value={row.lowStockLevel}
             onChange={(event) => onChange({ lowStockLevel: wholeText(event.target.value).slice(0, 6) })}
-            placeholder="5"
+            placeholder={String(settings?.defaultLowStockLevel ?? 1)}
             className={fullWidth}
           />
         </Field>

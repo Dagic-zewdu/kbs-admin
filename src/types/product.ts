@@ -105,7 +105,7 @@ export interface SaveProductRequest {
   advisor: AdvisorProfile;
   attributes: Record<string, AttributeValue>;
   variationType: VariationType;
-  variations: (Omit<ProductVariation, "id" | "stock" | "sku" | "barcodes"> & { id?: string; sku: string | null; newBatch?: ReceiveBatch })[];
+  variations: (Omit<ProductVariation, "id" | "stock" | "sku" | "barcodes" | "lowStockLevel"> & { id?: string; sku: string | null; lowStockLevel?: number; newBatch?: ReceiveBatch })[];
   photoFileIds: string[];
 }
 

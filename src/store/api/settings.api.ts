@@ -1,5 +1,5 @@
 import type { ApiResponse } from "@/types/auth";
-import type { CompanySettings } from "@/types/settings";
+import type { CompanySettings, UpdateSettings } from "@/types/settings";
 import type { ChannelKind, MethodType, PaymentMethodOption, SalesChannel } from "@/types/company-lists";
 import { baseApi } from "./base-api";
 
@@ -9,9 +9,10 @@ export const settingsApi = baseApi.injectEndpoints({
       query: () => "/admin/settings",
       providesTags: ["Settings"],
     }),
-    updateSettings: build.mutation<ApiResponse<CompanySettings>, Partial<CompanySettings>>({
+    updateSettings: build.mutation<ApiResponse<CompanySettings>, UpdateSettings>({
       query: (body) => ({ url: "/admin/settings", method: "PATCH", body }),
-      invalidatesTags: ["Settings"],
+      // Setting every product's alert changes the stock lists too
+      invalidatesTags: (_result, _error, body) => (body.applyLowStockToAll ? ["Settings", "Inventory", "Products", "Product"] : ["Settings"]),
     }),
     /** all: also hidden / switched-off ones (Settings) */
     listChannels: build.query<ApiResponse<SalesChannel[]>, { all?: boolean } | void>({

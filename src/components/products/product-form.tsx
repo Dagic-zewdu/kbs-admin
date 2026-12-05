@@ -356,7 +356,8 @@ function ProductFormSteps({ product, barcode = "", storageKey }: { product?: Pro
         costPrice: toNumber(row.costPrice),
         price: toNumber(row.price),
         compareAtPrice: toNumber(row.compareAtPrice),
-        lowStockLevel: Number(row.lowStockLevel || 0),
+        // Empty: the company default (new) or unchanged (saved)
+        lowStockLevel: row.lowStockLevel === "" ? undefined : Number(row.lowStockLevel),
         newBatch: Number(row.newBatch.quantity) > 0 ? toReceiveBatch(row.newBatch) : undefined,
       })),
       photoFileIds: form.photos.map((photo) => photo.fileId),

@@ -16,6 +16,7 @@ import { useGetSettingsQuery } from "@/store/api/settings.api";
 import { useGetVariationStockQuery } from "@/store/api/inventory.api";
 import type { Batch } from "@/types/inventory";
 import { ExpiryBadge } from "./expiry-badge";
+import { LowStockAlert } from "./low-stock-alert";
 import { PrintLabelsDialog } from "./print-labels-dialog";
 import { StockHistory } from "./stock-history";
 import { AdjustDialog, DecreaseDialog, EditBatchDialog, IncreaseDialog } from "./stock-dialogs";
@@ -86,6 +87,8 @@ export function VariationStockView({ id }: { id: string }) {
           Open product
         </Link>
       </p>
+
+      <LowStockAlert key={variation.lowStockLevel} variationId={id} level={variation.lowStockLevel} onHand={stock.onHand} />
 
       <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
         <h2 className="text-base font-semibold text-gray-900">Barcodes</h2>

@@ -53,6 +53,11 @@ export const inventoryApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/inventory/batches/${id}`, method: "PATCH", body }),
       invalidatesTags: ["Inventory", "Products", "Product", "Suppliers", "Sales", "Tithe"],
     }),
+    /** One variation's low-stock alert */
+    setLowStockLevel: build.mutation<ApiResponse<VariationStockDetail>, { id: string; lowStockLevel: number }>({
+      query: ({ id, ...body }) => ({ url: `/admin/inventory/variations/${id}/low-stock`, method: "PATCH", body }),
+      invalidatesTags: ["Inventory", "Products", "Product"],
+    }),
     adjustBatch: build.mutation<ApiResponse<VariationStockDetail>, AdjustBatch & { id: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/inventory/batches/${id}/adjust`, method: "POST", body }),
       invalidatesTags: ["Inventory", "Products", "Product"],
@@ -60,4 +65,4 @@ export const inventoryApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useListInventoryQuery, useGetVariationStockQuery, useReceiveBatchMutation, useReduceStockMutation, useAddBarcodeMutation, useSetMainBarcodeMutation, useRemoveBarcodeMutation, useScanCodeQuery, useLazyScanCodeQuery, useUpdateBatchMutation, useAdjustBatchMutation, useListMovementsQuery } = inventoryApi;
+export const { useListInventoryQuery, useGetVariationStockQuery, useReceiveBatchMutation, useReduceStockMutation, useAddBarcodeMutation, useSetMainBarcodeMutation, useRemoveBarcodeMutation, useScanCodeQuery, useLazyScanCodeQuery, useUpdateBatchMutation, useAdjustBatchMutation, useListMovementsQuery, useSetLowStockLevelMutation } = inventoryApi;
