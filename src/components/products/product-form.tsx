@@ -181,7 +181,7 @@ function Section({
 const noChange = () => () => {};
 
 /** Create or edit a product, step by step. Saved as a draft at any step; only the name is required. */
-export function ProductForm(props: { product?: Product; barcode?: string }) {
+export function ProductForm(props: { product?: Product; barcode?: string; name?: string }) {
   // What is kept on this device is read in the browser only
   const isBrowser = useSyncExternalStore(noChange, () => true, () => false);
   const userId = useAppSelector((state) => state.auth.user?.id);
@@ -190,23 +190,25 @@ export function ProductForm(props: { product?: Product; barcode?: string }) {
 }
 
 /** What was kept on this device for this product, if it can still be used */
-const keptFor = (storageKey: string, product: Product | undefined, barcode: string) => {
+const keptFor = (storageKey: string, product: Product | undefined, barcode: string, name = "") => {
   const record = readDraft<FormState>(storageKey);
   const fromAddress = new URLSearchParams(window.location.search).get("step");
   const step: StepId = isStep(fromAddress) ? fromAddress : isStep(record?.step) ? record.step : "basics";
   // A newer save of the product wins; a new scanned code starts a new product
-  const isUsable = record?.form && (product ? record.baseUpdatedAt === product.updatedAt : !barcode || record.form.variations[0]?.barcode === barcode);
+  const isUsable = record?.form && (product ? record.baseUpdatedAt === product.updatedAt : (!barcode || record.form.variations[0]?.barcode === barcode) && (!name || record.form.name === name));
   const visited = (record?.visited ?? []).filter(isStep);
   return { step, visited, form: isUsable ? rekey(record.form!) : null, savedAt: isUsable ? record.savedAt : null };
 };
 
-function ProductFormSteps({ product, barcode = "", storageKey }: { product?: Product; barcode?: string; storageKey: string }) {
+function ProductFormSteps({ product, barcode = "", name = "", storageKey }: { product?: Product; barcode?: string; name?: string; storageKey: string }) {
   const router = useRouter();
-  const [kept] = useState(() => keptFor(storageKey, product, barcode));
+  // A name from a supplier order starts a new product, like a scanned code
+  const [kept] = useState(() => keptFor(storageKey, product, barcode, name));
   const [form, setForm] = useState<FormState>(() => {
     if (kept.form) return kept.form;
     const start = toForm(product);
-    return product || !barcode ? start : { ...start, variations: [{ ...start.variations[0], barcode }] };
+    if (product) return start;
+    return { ...start, ...(name ? { name } : {}), ...(barcode ? { variations: [{ ...start.variations[0], barcode }] } : {}) };
   });
   const [isDirty, setIsDirty] = useState(Boolean(kept.form));
   const [restoredAt, setRestoredAt] = useState(kept.savedAt);

@@ -1,10 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { ExternalLink, Heart, Loader2, Lock, LockOpen, Minus, Package, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ClipboardList, ExternalLink, Heart, Loader2, Lock, LockOpen, Minus, Package, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AddToOrderDialog, type OrderCandidate } from "@/components/orders/add-to-order-dialog";
+import { OrderStatusBadge } from "@/components/orders/status-badge";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -13,12 +15,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/api-error";
 import { formatDateTime } from "@/lib/labels";
 import { useDeleteWishlistMutation, useGetWishlistQuery, useRemoveWishlistItemMutation, useUpdateWishlistItemMutation, useUpdateWishlistMutation } from "@/store/api/wishlists.api";
+import type { OrderStatus } from "@/types/order";
 import type { WishlistItem } from "@/types/wishlist";
 import { AddItemDialog, EditItemDialog } from "./item-dialog";
-import { WishlistStatusBadge } from "./status-badge";
+import { WishlistOrderBadge, WishlistStatusBadge } from "./status-badge";
 import { WishlistDialog } from "./wishlist-dialog";
 
-type OpenDialog = { type: "add" | "rename" | "close" | "delete" } | { type: "edit" | "remove"; item: WishlistItem } | null;
+type OpenDialog = { type: "add" | "rename" | "close" | "delete" | "order" } | { type: "edit" | "remove"; item: WishlistItem } | null;
 
 function ItemPhoto({ item }: { item: WishlistItem }) {
   if (item.photo?.url) {
@@ -32,6 +35,17 @@ function ItemPhoto({ item }: { item: WishlistItem }) {
   );
 }
 
+const toCandidate = (item: WishlistItem): OrderCandidate => ({
+  key: item.id,
+  name: item.name,
+  photoUrl: item.photo?.url ?? null,
+  isNew: item.isNew,
+  url: item.url,
+  quantity: item.quantity,
+  wishlistItemId: item.id,
+  hint: `${item.quantity} asked${item.onHand !== null ? ` · ${item.onHand} in stock` : ""}`,
+});
+
 /** One wishlist: the wished products, most asked first */
 export function WishlistView({ id }: { id: string }) {
   const router = useRouter();
@@ -43,6 +57,8 @@ export function WishlistView({ id }: { id: string }) {
   const [updateItem, itemState] = useUpdateWishlistItemMutation();
   const [removeItem, removeState] = useRemoveWishlistItemMutation();
   const [busyItem, setBusyItem] = useState<string | null>(null);
+  // Products chosen to put on a supplier order
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
 
   if (isLoading) return <Loader2 className="mx-auto mt-16 size-6 animate-spin text-brand-600" aria-label="Loading" />;
   if (!data) return <p className="py-16 text-center text-sm text-red-600">{getErrorMessage(error) || "Not found"}</p>;
@@ -62,6 +78,16 @@ export function WishlistView({ id }: { id: string }) {
   };
 
   const actionError = getErrorMessage(wishlistState.error || itemState.error || deleteState.error);
+  const notOrdered = wishlist.items.filter((item) => !item.order);
+  const chosenItems = notOrdered.filter((item) => chosen.has(item.id));
+  const isAllChosen = notOrdered.length > 0 && chosenItems.length === notOrdered.length;
+  const toggle = (id: string, isOn: boolean) =>
+    setChosen((current) => {
+      const next = new Set(current);
+      if (isOn) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -80,6 +106,11 @@ export function WishlistView({ id }: { id: string }) {
                 <Pencil className="size-4" aria-hidden /> Edit
               </Button>
             )}
+            {notOrdered.length > 0 && (
+              <Button type="button" variant="secondary" onClick={() => setDialog({ type: "order" })}>
+                <ClipboardList className="size-4" aria-hidden /> {chosenItems.length ? `Order ${chosenItems.length} chosen` : "Change to order"}
+              </Button>
+            )}
             {isOpen && (
               <Button type="button" onClick={() => setDialog({ type: "add" })}>
                 <Plus className="size-4" aria-hidden /> Add product
@@ -90,9 +121,11 @@ export function WishlistView({ id }: { id: string }) {
       />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
         <WishlistStatusBadge status={wishlist.status} />
+        <WishlistOrderBadge ordered={wishlist.orderedCount} total={wishlist.itemCount} />
         <span>
           <strong className="font-semibold text-gray-900">{wishlist.itemCount}</strong> {wishlist.itemCount === 1 ? "product" : "products"} ·{" "}
-          <strong className="font-semibold text-gray-900">{wishlist.totalAsked}</strong> times asked
+          <strong className="font-semibold text-gray-900">{wishlist.totalAsked}</strong> times asked ·{" "}
+          <strong className="font-semibold text-gray-900">{wishlist.orderedCount}</strong> ordered
         </span>
         {wishlist.note && <span className="break-words">· {wishlist.note}</span>}
         <span className="text-gray-500">
@@ -118,9 +151,32 @@ export function WishlistView({ id }: { id: string }) {
           </div>
         ) : (
           <ul className="divide-y divide-gray-100">
+            {notOrdered.length > 0 && (
+              <li className="flex items-center gap-3 bg-gray-50 px-4 py-2 text-sm text-gray-600">
+                <input
+                  type="checkbox"
+                  checked={isAllChosen}
+                  onChange={(event) => setChosen(event.target.checked ? new Set(notOrdered.map((item) => item.id)) : new Set())}
+                  aria-label="Choose every product not ordered yet"
+                  className="size-5 accent-brand-600"
+                />
+                <span>{chosenItems.length ? `${chosenItems.length} chosen to order` : "Choose products to put on a supplier order"}</span>
+              </li>
+            )}
             {wishlist.items.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+              <li key={item.id} className={clsx("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3", chosen.has(item.id) && !item.order && "bg-brand-50/50")}>
                 <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+                  {item.order ? (
+                    <span className="size-5 shrink-0" aria-hidden />
+                  ) : (
+                    <input
+                      type="checkbox"
+                      checked={chosen.has(item.id)}
+                      onChange={(event) => toggle(item.id, event.target.checked)}
+                      aria-label={`Choose ${item.name} to order`}
+                      className="size-5 shrink-0 accent-brand-600"
+                    />
+                  )}
                   <ItemPhoto item={item} />
                   <div className="min-w-0">
                     <p className="font-medium break-words text-gray-900">
@@ -133,6 +189,14 @@ export function WishlistView({ id }: { id: string }) {
                       )}
                     </p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+                      {item.order ? (
+                        <Link href={`/orders/${item.order.id}`} className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2 py-0.5 font-medium text-blue-700 hover:underline">
+                          <ClipboardList className="size-3" aria-hidden /> Ordered · {item.order.code}
+                        </Link>
+                      ) : (
+                        <span className="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-600">Not ordered</span>
+                      )}
+                      {item.order && item.order.status !== "ordered" && item.order.status !== "draft" && <OrderStatusBadge status={item.order.status as OrderStatus} />}
                       {item.isNew ? (
                         <span className="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700">New product</span>
                       ) : (
@@ -175,6 +239,17 @@ export function WishlistView({ id }: { id: string }) {
       )}
 
       {dialog?.type === "add" && <AddItemDialog wishlistId={id} onClose={close} onDone={done} />}
+      {dialog?.type === "order" && (
+        <AddToOrderDialog
+          candidates={(chosenItems.length ? chosenItems : notOrdered).map(toCandidate)}
+          onClose={close}
+          onDone={(orderId, message) => {
+            setChosen(new Set());
+            done(message);
+            router.push(`/orders/${orderId}`);
+          }}
+        />
+      )}
       {dialog?.type === "edit" && <EditItemDialog item={dialog.item} onClose={close} onDone={done} />}
       {dialog?.type === "rename" && <WishlistDialog wishlist={wishlist} onClose={close} onDone={(_id, message) => done(message)} />}
       <ConfirmDialog

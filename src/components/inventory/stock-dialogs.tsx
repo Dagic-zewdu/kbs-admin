@@ -8,6 +8,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { formatPrice } from "@/lib/labels";
 import { decimalText, toNumber, wholeText } from "@/lib/numbers";
 import { useAdjustBatchMutation, useGetVariationStockQuery, useReceiveBatchMutation, useScanCodeQuery, useReduceStockMutation, useUpdateBatchMutation } from "@/store/api/inventory.api";
+import { useReceiveOrderLineMutation } from "@/store/api/orders.api";
 import { useGetSettingsQuery } from "@/store/api/settings.api";
 import type { AdjustBatch, Batch, ReduceReason, UpdateBatch, VariationStockDetail } from "@/types/inventory";
 import type { Supplier } from "@/types/supplier";
@@ -27,17 +28,22 @@ export interface PricesNow {
   oldPrice: string;
 }
 
-interface IncreaseDialogProps extends DoneProps {
+interface IncreaseDialogProps extends Omit<DoneProps, "onDone"> {
   variationId: string;
   expiryRequired: boolean;
   now: PricesNow;
   /** Already in stock */
   onHand: number;
+  onDone?: DoneProps["onDone"];
+  /** Units that arrived for a supplier order: they count as received on it */
+  forOrder?: { orderId: string; lineId: string; quantity: string; supplier: Supplier | null; onReceived: (message: string) => void };
 }
 
 /** A delivery: how many, when they expire, and their prices */
-export function IncreaseDialog({ variationId, expiryRequired, now, onHand, onClose, onDone }: IncreaseDialogProps) {
-  const [form, setForm] = useState<BatchForm>(emptyBatch);
+export function IncreaseDialog({ variationId, expiryRequired, now, onHand, onClose, onDone, forOrder }: IncreaseDialogProps) {
+  const [form, setForm] = useState<BatchForm>(() =>
+    forOrder ? { ...emptyBatch, quantity: forOrder.quantity, payment: { ...emptyBatch.payment, supplier: forOrder.supplier } } : emptyBatch,
+  );
   const [barcode, setBarcode] = useState("");
   const [isSameProduct, setIsSameProduct] = useState(false);
   const detail = useGetVariationStockQuery(variationId).data?.data;
@@ -51,7 +57,9 @@ export function IncreaseDialog({ variationId, expiryRequired, now, onHand, onClo
   const [costText, setCostText] = useState(now.cost);
   const [priceText, setPriceText] = useState(now.price);
   const [localError, setLocalError] = useState("");
-  const [receive, { isLoading, error }] = useReceiveBatchMutation();
+  const [receive, receiveState] = useReceiveBatchMutation();
+  const [receiveForOrder, orderState] = useReceiveOrderLineMutation();
+  const { isLoading, error } = forOrder ? orderState : receiveState;
   const settings = useGetSettingsQuery().data?.data;
   const cost = toNumber(costText);
   const price = toNumber(priceText);
@@ -69,8 +77,14 @@ export function IncreaseDialog({ variationId, expiryRequired, now, onHand, onClo
     const paymentProblem = deliveryPaymentProblem(form.payment, deliveryTotal(form.quantity, cost));
     if (paymentProblem) return setLocalError(paymentProblem);
     setLocalError("");
-    const result = await receive({ variationId, ...toReceiveBatch(form), barcode: code, addBarcode: isNew || undefined, unitCost: cost, unitPrice: price });
-    if (result.data) onDone(`${form.quantity} units were added.`, result.data.data);
+    const body = { ...toReceiveBatch(form), barcode: code, addBarcode: isNew || undefined, unitCost: cost, unitPrice: price };
+    if (forOrder) {
+      const result = await receiveForOrder({ orderId: forOrder.orderId, lineId: forOrder.lineId, ...body });
+      if (result.data) forOrder.onReceived(`${form.quantity} units were added to stock.`);
+      return;
+    }
+    const result = await receive({ variationId, ...body });
+    if (result.data) onDone?.(`${form.quantity} units were added.`, result.data.data);
   };
   const typing = (apply: () => void) => {
     apply();
@@ -78,7 +92,7 @@ export function IncreaseDialog({ variationId, expiryRequired, now, onHand, onClo
   };
 
   return (
-    <FormDialog title="Increase quantity" submitLabel="Increase" isLoading={isLoading} error={localError || getErrorMessage(error)} onSubmit={submit} onClose={onClose}>
+    <FormDialog title={forOrder ? "Add to stock" : "Increase quantity"} submitLabel={forOrder ? "Add to stock" : "Increase"} isLoading={isLoading} error={localError || getErrorMessage(error)} onSubmit={submit} onClose={onClose}>
       <div className="space-y-2">
         <ScanInput
           label="Barcode on the units that arrived"

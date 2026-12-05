@@ -2,11 +2,12 @@
 
 import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import clsx from "clsx";
-import { Boxes, Loader2, Printer, ScanBarcode, Search, X } from "lucide-react";
+import { Boxes, ClipboardList, Loader2, Printer, ScanBarcode, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ScannerDialog } from "@/components/barcode/scanner-dialog";
+import { AddToOrderDialog } from "@/components/orders/add-to-order-dialog";
 import { Button } from "@/components/ui/button";
 import { FadeImage } from "@/components/ui/fade-image";
 import { PageHeader } from "@/components/ui/page-header";
@@ -77,6 +78,8 @@ export function InventoryView() {
   // Kept while changing page, search or filter, so labels of several pages print together
   const [selected, setSelected] = useState<Map<string, InventoryItem>>(new Map());
   const [isPrinting, setIsPrinting] = useState(false);
+  const [isOrdering, setIsOrdering] = useState(false);
+  const router = useRouter();
   const settings = useGetSettingsQuery().data?.data;
   const search = useDebouncedValue(searchText.trim());
   const { data, isLoading, isFetching, error } = useListInventoryQuery({ page, limit, search, filter });
@@ -243,6 +246,9 @@ export function InventoryView() {
             <Button type="button" onClick={() => setIsPrinting(true)} className="ml-2">
               <Printer className="size-4" aria-hidden /> Print labels
             </Button>
+            <Button type="button" variant="secondary" onClick={() => setIsOrdering(true)}>
+              <ClipboardList className="size-4" aria-hidden /> Add to order
+            </Button>
             <button
               type="button"
               onClick={() => setSelected(new Map())}
@@ -255,6 +261,26 @@ export function InventoryView() {
         </div>
       )}
       {isPrinting && <PrintLabelsDialog items={labelItems} onClose={() => setIsPrinting(false)} />}
+      {isOrdering && (
+        <AddToOrderDialog
+          candidates={[...selected.values()].map((item) => ({
+            key: item.id,
+            name: title(item),
+            photoUrl: item.product.photoUrl ?? null,
+            isNew: false,
+            url: null,
+            quantity: 1,
+            variationId: item.id,
+            hint: `${item.stock.onHand} in stock`,
+          }))}
+          onClose={() => setIsOrdering(false)}
+          onDone={(orderId) => {
+            setIsOrdering(false);
+            setSelected(new Map());
+            router.push(`/orders/${orderId}`);
+          }}
+        />
+      )}
 
       {isScanning && (
         <ScannerDialog

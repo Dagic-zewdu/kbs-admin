@@ -21,7 +21,7 @@ const MAX_PHOTO = 5 * 1024 * 1024;
  * One text box: typing lists the company's products that match. Picking one = a registered product;
  * text that matches nothing simply stays as the name of a new product (there is no "Create" row).
  */
-function ProductNameField({ text, picked, onText, onPick }: { text: string; picked: ProductSummary | null; onText: (text: string) => void; onPick: (product: ProductSummary) => void }) {
+export function ProductNameField({ text, picked, onText, onPick }: { text: string; picked: ProductSummary | null; onText: (text: string) => void; onPick: (product: ProductSummary) => void }) {
   const listId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -127,7 +127,7 @@ function ProductNameField({ text, picked, onText, onPick }: { text: string; pick
   );
 }
 
-function PhotoField({ photo, onChange, onError }: { photo: { id: string; url: string | null } | null; onChange: (photo: { id: string; url: string | null } | null) => void; onError: (message: string) => void }) {
+export function PhotoField({ photo, onChange, onError }: { photo: { id: string; url: string | null } | null; onChange: (photo: { id: string; url: string | null } | null) => void; onError: (message: string) => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [upload, uploadState] = useUploadProductPhotoMutation();
   const pick = async (file?: File) => {

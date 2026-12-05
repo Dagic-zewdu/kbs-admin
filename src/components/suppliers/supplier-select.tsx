@@ -16,10 +16,12 @@ import { PlatformBadge } from "./platform-badge";
 interface SupplierSelectProps {
   value: Supplier | null;
   onChange: (supplier: Supplier | null) => void;
+  /** Shown as "(optional)" instead of required, e.g. on a supplier order */
+  isOptional?: boolean;
 }
 
 /** Choose the supplier of new stock: yours and shared ones, or create one right here */
-export function SupplierSelect({ value, onChange }: SupplierSelectProps) {
+export function SupplierSelect({ value, onChange, isOptional = false }: SupplierSelectProps) {
   const [text, setText] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [creating, setCreating] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export function SupplierSelect({ value, onChange }: SupplierSelectProps) {
       <div className="space-y-1.5">
         <p className="text-sm font-medium text-gray-700">
           Supplier
-          <RequiredMark />
+          {isOptional ? <span className="font-normal text-gray-500"> (optional)</span> : <RequiredMark />}
         </p>
         <div className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-2.5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
@@ -75,7 +77,7 @@ export function SupplierSelect({ value, onChange }: SupplierSelectProps) {
     >
       <label htmlFor={inputId} className="block text-sm font-medium text-gray-700">
         Supplier
-        <RequiredMark />
+        {isOptional ? <span className="font-normal text-gray-500"> (optional)</span> : <RequiredMark />}
       </label>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400" aria-hidden />

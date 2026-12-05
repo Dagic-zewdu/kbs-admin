@@ -14,13 +14,13 @@ import { getErrorMessage } from "@/lib/api-error";
 import { formatDateTime } from "@/lib/labels";
 import { useListWishlistsQuery } from "@/store/api/wishlists.api";
 import type { WishlistStatus } from "@/types/wishlist";
-import { WishlistStatusBadge } from "./status-badge";
+import { WishlistOrderBadge, WishlistStatusBadge } from "./status-badge";
 import { WishlistDialog } from "./wishlist-dialog";
 
 const FILTERS: { value: "all" | WishlistStatus; label: string }[] = [
   { value: "open", label: "Open" },
   { value: "all", label: "All" },
-  { value: "ordered", label: "Ordered" },
+  { value: "ordered", label: "All ordered" },
   { value: "closed", label: "Closed" },
 ];
 
@@ -108,6 +108,7 @@ export function WishlistsView() {
                     <p className="flex flex-wrap items-center gap-2 font-medium text-gray-900">
                       <span className="break-words">{wishlist.name}</span>
                       <WishlistStatusBadge status={wishlist.status} />
+                      <WishlistOrderBadge ordered={wishlist.orderedCount} total={wishlist.itemCount} />
                     </p>
                     <p className="mt-0.5 text-xs text-gray-500">
                       {[wishlist.note, `changed ${formatDateTime(wishlist.updatedAt)}`, wishlist.by && `by ${wishlist.by}`].filter(Boolean).join(" · ")}

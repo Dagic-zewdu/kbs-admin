@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Church,
+  ClipboardList,
   Bike,
   Boxes,
   FolderTree,
@@ -45,6 +46,7 @@ export const navSections: NavSection[] = [
       { label: "Inventory", href: "/inventory", icon: Boxes },
       { label: "Suppliers", href: "/suppliers", icon: Truck },
       { label: "Wishlists", href: "/wishlists", icon: Heart },
+      { label: "Supplier orders", href: "/orders", icon: ClipboardList },
     ],
   },
   {

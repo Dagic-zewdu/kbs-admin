@@ -1,4 +1,4 @@
-/** open = can change; ordered = became a supplier order (read-only); closed = closed by hand (reopen to change) */
+/** open = can change; closed = closed by hand (reopen to change). As a filter, ordered = every product is on a supplier order */
 export type WishlistStatus = "open" | "ordered" | "closed";
 
 export interface WishlistSummary {
@@ -10,6 +10,8 @@ export interface WishlistSummary {
   itemCount: number;
   /** All asked quantities added up */
   totalAsked: number;
+  /** Products on it that are on a supplier order */
+  orderedCount: number;
   by: string | null;
   createdAt: string;
   updatedAt: string;
@@ -33,6 +35,8 @@ export interface WishlistItem extends WishedProduct {
   /** How many times customers asked */
   quantity: number;
   note: string | null;
+  /** The supplier order it's on; null = not ordered */
+  order: { id: string; number: number; code: string; status: string; lineId: string } | null;
   createdAt: string;
   updatedAt: string;
 }
