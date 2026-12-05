@@ -13,7 +13,8 @@ import { useAddOrderLinesMutation, useUpdateOrderLineMutation } from "@/store/ap
 import type { OrderLine } from "@/types/order";
 import type { ProductSummary } from "@/types/product";
 import { formatMoney } from "./money";
-import { CurrencyFields, currencyOf, emptyCurrency, PriceInput, toOrderPrice, useRates, type CurrencyForm } from "./price-fields";
+import { CurrencyFields, currencyOf, emptyCurrency, PriceInput, rateOf, toOrderPrice, useRates, type CurrencyForm } from "./price-fields";
+import { SupplierPriceInput, toSupplierPrice } from "./supplier-price";
 
 const isLink = (text: string) => /^https?:\/\/\S+\.\S+/i.test(text);
 
@@ -51,6 +52,7 @@ export function AddLineDialog({ orderId, onClose, onDone }: { orderId: string; o
   const [photo, setPhoto] = useState<{ id: string; url: string | null } | null>(null);
   const [quantity, setQuantity] = useState("1");
   const [priceText, setPriceText] = useState("");
+  const [supplierText, setSupplierText] = useState("");
   const [currency, setCurrency] = useState<CurrencyForm>(emptyCurrency);
   const [note, setNote] = useState("");
   const [localError, setLocalError] = useState("");
@@ -66,11 +68,13 @@ export function AddLineDialog({ orderId, onClose, onDone }: { orderId: string; o
     if (!picked && url.trim() && !isLink(url.trim())) return setLocalError("Enter a full link, starting with http:// or https://");
     const price = toOrderPrice(priceText, currency, rates);
     if (typeof price === "string") return setLocalError(price);
+    const supplierPrice = toSupplierPrice(supplierText);
+    if (typeof supplierPrice === "string") return setLocalError(supplierPrice);
     setLocalError("");
     const product = picked
       ? { variationId: needsVariation ? variationId! : variations[0].id }
       : { name: text.trim(), variantName: variant.trim() || null, url: url.trim() || null, photoFileId: photo?.id ?? null };
-    const result = await add({ orderId, lines: [{ ...product, ...price, quantity: units, note: note.trim() || null }] });
+    const result = await add({ orderId, lines: [{ ...product, ...price, ...(supplierPrice !== null ? { supplierPrice } : {}), quantity: units, note: note.trim() || null }] });
     if (result.data) {
       const label = picked
         ? needsVariation
@@ -130,6 +134,13 @@ export function AddLineDialog({ orderId, onClose, onDone }: { orderId: string; o
         <PriceInput value={priceText} onChange={setPriceText} currency={currency.currency} form={currency} rates={rates} />
         <QuantityField text={quantity} onChange={setQuantity} />
       </div>
+      <SupplierPriceInput
+        value={supplierText}
+        onChange={setSupplierText}
+        currency={currency.currency}
+        ourPrice={priceText ? Number(priceText) : null}
+        rate={currency.currency === "USD" ? (rateOf(currency, rates)?.rate ?? null) : 1}
+      />
       <Field label="Note (optional)">
         <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} placeholder="Shade 02" className={inputClasses} />
       </Field>
@@ -146,6 +157,7 @@ export function EditLineDialog({ orderId, line, onClose, onDone }: { orderId: st
   const [photo, setPhoto] = useState<{ id: string; url: string | null } | null>(line.photo?.isOwn ? { id: line.photo.fileId, url: line.photo.url } : null);
   const [quantity, setQuantity] = useState(String(line.quantity));
   const [priceText, setPriceText] = useState(String(line.unitPrice));
+  const [supplierText, setSupplierText] = useState(line.supplierPrice === null ? "" : String(line.supplierPrice));
   const [currency, setCurrency] = useState<CurrencyForm | null>(null);
   const currencyForm = currency ?? currencyOf(line, rates);
   const [note, setNote] = useState(line.note ?? "");
@@ -160,11 +172,14 @@ export function EditLineDialog({ orderId, line, onClose, onDone }: { orderId: st
     if (line.isNew && url.trim() && !isLink(url.trim())) return setLocalError("Enter a full link, starting with http:// or https://");
     const price = toOrderPrice(priceText, currencyForm, rates);
     if (typeof price === "string") return setLocalError(price);
+    const supplierPrice = toSupplierPrice(supplierText);
+    if (typeof supplierPrice === "string") return setLocalError(supplierPrice);
     setLocalError("");
     const result = await update({
       orderId,
       lineId: line.id,
       ...price,
+      supplierPrice,
       quantity: units,
       note: note.trim() || null,
       ...(line.isNew ? { name: name.trim(), variantName: variant.trim() || null, url: url.trim() || null, photoFileId: photo?.id ?? null } : {}),
@@ -199,6 +214,13 @@ export function EditLineDialog({ orderId, line, onClose, onDone }: { orderId: st
         <PriceInput value={priceText} onChange={setPriceText} currency={currencyForm.currency} form={currencyForm} rates={rates} />
         <QuantityField text={quantity} onChange={setQuantity} min={min} />
       </div>
+      <SupplierPriceInput
+        value={supplierText}
+        onChange={setSupplierText}
+        currency={currencyForm.currency}
+        ourPrice={priceText ? Number(priceText) : null}
+        rate={currencyForm.currency === "USD" ? (rateOf(currencyForm, rates)?.rate ?? null) : 1}
+      />
       <Field label="Note (optional)">
         <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} className={inputClasses} />
       </Field>

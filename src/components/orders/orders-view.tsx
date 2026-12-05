@@ -15,6 +15,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { formatDateTime } from "@/lib/labels";
 import { useListOrdersQuery, type ListOrdersArgs } from "@/store/api/orders.api";
 import { formatMoney } from "./money";
+import { ProfitText } from "./supplier-price";
 import { OrderDialog } from "./order-dialog";
 import { OrderStatusBadge } from "./status-badge";
 
@@ -63,7 +64,7 @@ export function OrdersView() {
 
       {/* Totals at the top */}
       {result && (
-        <dl className="grid gap-3 sm:grid-cols-3">
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-gray-200 bg-white p-4">
             <dt className="text-sm text-gray-500">Total of {status === "all" ? "all" : filterLabel} orders</dt>
             <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{formatMoney(result.totals.total)}</dd>
@@ -74,6 +75,15 @@ export function OrdersView() {
             <dt className="text-sm text-gray-500">Priced in dollars</dt>
             <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{formatMoney(result.totals.usd, "USD")}</dd>
             <dd className="mt-0.5 text-xs text-gray-500">Part of the total, at each order&apos;s rate</dd>
+          </div>
+          <div className="rounded-xl border border-gray-200 bg-white p-4">
+            <dt className="text-sm text-gray-500">Supplier profit</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              <ProfitText value={result.totals.supplierProfit} />
+            </dd>
+            <dd className="mt-0.5 text-xs text-gray-500">
+              {result.totals.supplierPriced ? `From ${result.totals.supplierPriced} products with a supplier price` : "No supplier prices yet"}
+            </dd>
           </div>
           <div className="rounded-xl border border-gray-200 bg-white p-4">
             <dt className="text-sm text-gray-500">Orders</dt>
@@ -147,6 +157,11 @@ export function OrdersView() {
                   <div className="text-right tabular-nums">
                     <p className="font-semibold text-gray-900">{formatMoney(order.totals.total)}</p>
                     {order.totals.hostess > 0 && <p className="text-xs text-gray-500">with hostess {formatMoney(order.totals.hostess)}</p>}
+                    {order.totals.supplierPriced > 0 && (
+                      <p className="text-xs text-gray-500">
+                        supplier profit <ProfitText value={order.totals.supplierProfit} />
+                      </p>
+                    )}
                     {order.totals.usd > 0 && <p className="text-xs text-gray-500">{formatMoney(order.totals.usd, "USD")} in dollars</p>}
                   </div>
                 </Link>

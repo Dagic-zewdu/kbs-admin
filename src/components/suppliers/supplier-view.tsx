@@ -25,6 +25,7 @@ import {
 } from "@/store/api/suppliers.api";
 import type { SupplierDelivery, SupplierPayment, SupplierWithMoney } from "@/types/supplier";
 import { PaymentAccountsList } from "@/components/payment-accounts/payment-accounts-list";
+import { SupplierOrders } from "@/components/orders/supplier-orders";
 import { PayDialog } from "./pay-dialog";
 import { PaymentBadge } from "./payment-badge";
 import { PlatformBadge } from "./platform-badge";
@@ -112,6 +113,8 @@ export function SupplierView({ id }: { id: string }) {
       </dl>
 
       <Details supplier={supplier} />
+
+      <SupplierOrders supplierId={id} />
 
       <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
         <div role="tablist" className="flex border-b border-gray-100 px-2">

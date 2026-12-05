@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Ban, CheckCircle2, CircleDashed, ExternalLink, Heart, Link2, Loader2, Minus, Package, PackagePlus, Pencil, Plus, RotateCcw, Send, Sparkles, Trash2, Truck, Undo2, X } from "lucide-react";
+import { Ban, CheckCircle2, CircleDashed, ExternalLink, Heart, Link2, Loader2, Minus, Package, PackagePlus, Pencil, Plus, RotateCcw, Send, Sparkles, Tag, Trash2, Truck, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,10 +29,11 @@ import { AddLineDialog, EditLineDialog, LinkProductDialog } from "./line-dialogs
 import { formatMoney } from "./money";
 import { OrderDialog } from "./order-dialog";
 import { OrderStatusBadge } from "./status-badge";
+import { ProfitText, SupplierPriceDialog } from "./supplier-price";
 
 type OpenDialog =
   | { type: "add" | "edit-order" | "ordered" | "draft" | "cancel" | "reopen" | "delete" }
-  | { type: "edit" | "remove" | "link" | "receive"; line: OrderLine }
+  | { type: "edit" | "remove" | "link" | "receive" | "supplier-price"; line: OrderLine }
   | null;
 
 function LinePhoto({ line }: { line: OrderLine }) {
@@ -168,7 +169,7 @@ export function OrderView({ id }: { id: string }) {
       </div>
 
       {/* Totals at the top */}
-      <dl className="grid gap-3 sm:grid-cols-3">
+      <dl className={clsx("grid gap-3 sm:grid-cols-3", order.totals.supplierPriced > 0 && "lg:grid-cols-4")}>
         <div className="rounded-xl border border-gray-200 bg-white p-4">
           <dt className="text-sm text-gray-500">Total</dt>
           <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{formatMoney(order.totals.total)}</dd>
@@ -178,7 +179,21 @@ export function OrderView({ id }: { id: string }) {
             </dd>
           )}
           {order.totals.usd > 0 && <dd className="mt-0.5 text-xs text-gray-500">{formatMoney(order.totals.usd, "USD")} of it priced in dollars</dd>}
+          {order.totals.supplierPriced > 0 && (
+            <dd className="mt-0.5 text-xs text-gray-500">
+              Supplier prices used for {order.totals.supplierPriced} of {order.lineCount}
+            </dd>
+          )}
         </div>
+        {order.totals.supplierPriced > 0 && (
+          <div className="rounded-xl border border-gray-200 bg-white p-4">
+            <dt className="text-sm text-gray-500">Supplier profit</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              <ProfitText value={order.totals.supplierProfit} />
+            </dd>
+            <dd className="mt-0.5 text-xs text-gray-500">Their price − our price, for {order.totals.supplierPriced} {order.totals.supplierPriced === 1 ? "product" : "products"}</dd>
+          </div>
+        )}
         <div className="rounded-xl border border-gray-200 bg-white p-4">
           <dt className="text-sm text-gray-500">Products</dt>
           <dd className="mt-1 text-2xl font-semibold text-gray-900 tabular-nums">{order.lineCount}</dd>
@@ -311,6 +326,11 @@ export function OrderView({ id }: { id: string }) {
                         = {formatMoney(line.totalEtb)} · {line.rateName ?? "typed rate"} {line.rate}
                       </p>
                     )}
+                    {line.supplierPrice !== null && (
+                      <p className="text-xs text-gray-600">
+                        Supplier: {formatMoney(line.supplierPrice, line.currency)} each · profit <ProfitText value={line.totalSupplierProfitEtb ?? 0} />
+                      </p>
+                    )}
                     {order.hostessPrice ? (
                       <p className="text-xs text-gray-500">
                         With hostess: {formatMoney(line.unitCostEtb)} each · {formatMoney(line.totalCostEtb)}
@@ -350,6 +370,13 @@ export function OrderView({ id }: { id: string }) {
                         </Link>
                         <IconButton icon={Link2} label={`Pick the registered product for ${line.name}`} onClick={() => setDialog({ type: "link", line })} />
                       </>
+                    )}
+                    {order.status !== "cancelled" && (
+                      <IconButton
+                        icon={Tag}
+                        label={line.supplierPrice === null ? `Enter the supplier price of ${line.name}` : `Change the supplier price of ${line.name}`}
+                        onClick={() => setDialog({ type: "supplier-price", line })}
+                      />
                     )}
                     {canEdit && (
                       <>
@@ -414,6 +441,7 @@ export function OrderView({ id }: { id: string }) {
       )}
       {dialog?.type === "add" && <AddLineDialog orderId={id} onClose={close} onDone={done} />}
       {dialog?.type === "edit" && <EditLineDialog orderId={id} line={dialog.line} onClose={close} onDone={done} />}
+      {dialog?.type === "supplier-price" && <SupplierPriceDialog orderId={id} line={dialog.line} onClose={close} onDone={done} />}
       {dialog?.type === "link" && <LinkProductDialog orderId={id} line={dialog.line} onClose={close} onDone={done} />}
       {dialog?.type === "receive" && <ReceiveLineDialog order={order} line={dialog.line} onClose={close} onDone={done} />}
       {dialog?.type === "edit-order" && <OrderDialog order={order} onClose={close} onDone={(_id, message) => done(message)} />}

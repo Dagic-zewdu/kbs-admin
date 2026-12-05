@@ -75,6 +75,11 @@ export function AddToOrderDialog({
     return etb === null ? sum : sum + etb * Number(rows[item.key].quantity || 0);
   }, 0);
 
+  // Hostess price on a new order: per unit, for every unit
+  const hostessPrice = target === NEW_ORDER ? toHostessPrice(hostess) : null;
+  const hostessTotal =
+    typeof hostessPrice === "number" ? items.reduce((sum, item) => sum + hostessPrice * Number(rows[item.key].quantity || 0), 0) : 0;
+
   const submit = async () => {
     if (!items.length) return setLocalError("Nothing is chosen.");
     const lines: OrderLineInput[] = [];
@@ -216,7 +221,12 @@ export function AddToOrderDialog({
       </ul>
       {total > 0 && (
         <p className="text-right text-sm text-gray-700">
-          Total <strong className="font-semibold text-gray-900">{formatMoney(total)}</strong>
+          {hostessTotal > 0 && (
+            <span className="mr-2 text-xs text-gray-500">
+              {formatMoney(total)} + hostess {formatMoney(hostessTotal)} =
+            </span>
+          )}
+          Total <strong className="font-semibold text-gray-900">{formatMoney(total + hostessTotal)}</strong>
         </p>
       )}
     </FormDialog>

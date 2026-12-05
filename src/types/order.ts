@@ -23,6 +23,12 @@ export interface OrderTotals {
   hostess: number;
   /** etb + hostess */
   total: number;
+  /** The goods at our prices, ETB */
+  listed: number;
+  /** Σ quantity × (supplier price − our price), ETB, over products with a supplier price */
+  supplierProfit: number;
+  /** Products with a supplier price */
+  supplierPriced: number;
 }
 
 export interface OrderSummary {
@@ -70,7 +76,14 @@ export interface OrderLine {
   unitPriceEtb: number;
   total: number;
   totalEtb: number;
-  /** unitPriceEtb + the order's hostess price */
+  /** What the supplier charges for one unit, in currency; null = not known */
+  supplierPrice: number | null;
+  supplierPriceEtb: number | null;
+  supplierTotal: number | null;
+  /** Per unit, ETB: supplier price − our price */
+  supplierProfitEtb: number | null;
+  totalSupplierProfitEtb: number | null;
+  /** (supplier price, else our price) in ETB + the order's hostess price: the stock cost */
   unitCostEtb: number;
   totalCostEtb: number;
   /** Units added to stock */
@@ -98,6 +111,7 @@ export interface OrderPage {
 /** A price as entered: ETB, or USD with the rate used */
 export interface OrderPrice {
   unitPrice: number;
+  supplierPrice?: number | null;
   currency: OrderCurrency;
   rate?: number | null;
   rateName?: string | null;
