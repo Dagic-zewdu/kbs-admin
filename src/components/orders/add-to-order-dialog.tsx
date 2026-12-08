@@ -211,7 +211,7 @@ export function AddToOrderDialog({
                 </label>
                 <div>
                   <span className="mb-1 block text-xs font-medium text-gray-600">
-                    Price of one, {currency.currency} <span className="text-red-600">*</span>
+                    Price of one, {currency.currency} <span className="font-normal text-gray-500">(optional)</span>
                   </span>
                   <PriceInput compact label={`Price of one ${item.name}`} value={row.price} onChange={(price) => change(item.key, { price })} currency={currency.currency} form={currency} rates={rates} />
                 </div>
