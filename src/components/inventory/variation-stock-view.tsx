@@ -190,7 +190,8 @@ export function VariationStockView({ id }: { id: string }) {
               url: null,
               quantity: 1,
               variationId: id,
-              hint: `${stock.onHand} in stock`,
+              price: variation.costPrice,
+              hint: [`${stock.onHand} in stock`, variation.costPrice ? `last cost ${formatPrice(variation.costPrice)}` : null].filter(Boolean).join(" · "),
             },
           ]}
           onClose={close}

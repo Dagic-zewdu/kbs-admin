@@ -271,7 +271,8 @@ export function InventoryView() {
             url: null,
             quantity: 1,
             variationId: item.id,
-            hint: `${item.stock.onHand} in stock`,
+            price: item.costPrice,
+            hint: [`${item.stock.onHand} in stock`, item.costPrice ? `last cost ${formatPrice(item.costPrice)}` : null].filter(Boolean).join(" · "),
           }))}
           onClose={() => setIsOrdering(false)}
           onDone={(orderId) => {

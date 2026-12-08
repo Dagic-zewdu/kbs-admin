@@ -43,10 +43,10 @@ export const rateOf = (form: CurrencyForm, rates: ExchangeRate[]) => {
   return chosen ? { rate: chosen.rate, rateName: chosen.name } : null;
 };
 
-/** The price to send, or what is missing */
+/** The price to send (empty = 0, not known yet), or what is wrong */
 export const toOrderPrice = (priceText: string, form: CurrencyForm, rates: ExchangeRate[]): OrderPrice | string => {
-  const unitPrice = Number(priceText);
-  if (!priceText.trim() || !(unitPrice > 0)) return "Enter the price.";
+  const unitPrice = priceText.trim() ? Number(priceText) : 0;
+  if (!(unitPrice >= 0)) return "Enter the price as a number.";
   if (Math.abs(unitPrice * 100 - Math.round(unitPrice * 100)) > 1e-6) return "A price has at most 2 decimals.";
   if (form.currency === "ETB") return { unitPrice, currency: "ETB", rate: null, rateName: null };
   const rate = rateOf(form, rates);
@@ -142,7 +142,7 @@ export function PriceInput({
   return (
     <label className="block">
       <span className={compact ? "sr-only" : "mb-1.5 block text-sm font-medium text-gray-700"}>
-        {label} <span className="text-red-600">*</span>
+        {label} <span className="font-normal text-gray-500">(optional)</span>
       </span>
       <div className="relative">
         {currency === "USD" && <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-gray-500">$</span>}

@@ -41,6 +41,8 @@ export interface InventoryItem {
   sku: string;
   barcode: string | null;
   price: number | null;
+  /** The last cost price, ETB */
+  costPrice: number | null;
   lowStockLevel: number;
   product: { id: string; name: string; status: ProductStatus; photoUrl?: string | null };
   stock: VariationStock;

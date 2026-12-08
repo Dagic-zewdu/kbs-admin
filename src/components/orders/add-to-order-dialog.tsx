@@ -31,6 +31,8 @@ export interface OrderCandidate {
   wishlistItemId?: string;
   /** "3 asked", "2 in stock" */
   hint?: string;
+  /** Starting price in ETB (the last cost price, from the inventory) */
+  price?: number | null;
 }
 
 interface Row {
@@ -61,11 +63,29 @@ export function AddToOrderDialog({
   const hostess = hostessChange ?? defaultHostess;
   const [items, setItems] = useState(candidates);
   const [rows, setRows] = useState<Record<string, Row>>(() =>
-    Object.fromEntries(candidates.map((item) => [item.key, { quantity: String(item.quantity), price: "", url: item.url ?? "", variant: "" }])),
+    Object.fromEntries(candidates.map((item) => [item.key, { quantity: String(item.quantity), price: item.price ? String(item.price) : "", url: item.url ?? "", variant: "" }])),
   );
   const [localError, setLocalError] = useState("");
   const [create, createState] = useCreateOrderMutation();
   const [add, addState] = useAddOrderLinesMutation();
+
+  // The last cost is in ETB: it's cleared when pricing in USD, and comes back for ETB
+  const changeCurrency = (next: CurrencyForm) => {
+    if (next.currency !== currency.currency) {
+      setRows((current) =>
+        Object.fromEntries(
+          Object.entries(current).map(([key, row]) => {
+            const start = candidates.find((item) => item.key === key)?.price;
+            if (!start) return [key, row];
+            if (next.currency === "USD" && row.price === String(start)) return [key, { ...row, price: "" }];
+            if (next.currency === "ETB" && row.price === "") return [key, { ...row, price: String(start) }];
+            return [key, row];
+          }),
+        ),
+      );
+    }
+    setCurrency(next);
+  };
 
   const change = (key: string, update: Partial<Row>) => {
     setRows((current) => ({ ...current, [key]: { ...current[key], ...update } }));
@@ -148,7 +168,7 @@ export function AddToOrderDialog({
           </div>
         </div>
       )}
-      <CurrencyFields value={currency} onChange={(value) => (setCurrency(value), setLocalError(""))} rates={rates} />
+      <CurrencyFields value={currency} onChange={(value) => (changeCurrency(value), setLocalError(""))} rates={rates} />
 
       <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
         {items.map((item) => {

@@ -319,7 +319,11 @@ export function OrderView({ id }: { id: string }) {
                   ) : null}
                   <div className="text-right text-sm tabular-nums">
                     <p className="text-gray-600">
-                      {line.quantity} × {formatMoney(line.unitPrice, line.currency)}
+                      {line.unitPrice > 0 ? (
+                        `${line.quantity} × ${formatMoney(line.unitPrice, line.currency)}`
+                      ) : (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">No price yet</span>
+                      )}
                     </p>
                     <p className="font-semibold text-gray-900">{formatMoney(line.total, line.currency)}</p>
                     {line.currency === "USD" && (
