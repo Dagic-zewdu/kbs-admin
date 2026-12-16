@@ -19,6 +19,7 @@ import {
   useGetSupplierQuery,
   useListSupplierDeliveriesQuery,
   useListSupplierPaymentsQuery,
+  useListSupplierSoldItemsQuery,
   usePayDeliveryMutation,
   usePaySupplierMutation,
   useRemovePaymentMutation,
@@ -43,6 +44,8 @@ export function SupplierView({ id }: { id: string }) {
   const { data, isLoading, error } = useGetSupplierQuery(id);
   const [tab, setTab] = useState<keyof typeof tabs>("deliveries");
   const [dialog, setDialog] = useState<Dialog>(null);
+  const soldItems = useListSupplierSoldItemsQuery({ id, page: 1, limit: 1, filter: "owe" }, { skip: dialog?.type !== "pay" });
+  const soldOwed = soldItems.currentData?.data.summary.owed;
   const [notice, setNotice] = useState(params.get("saved") ? "Saved." : "");
   const [paySupplier, payState] = usePaySupplierMutation();
   const [payDelivery, payDeliveryState] = usePayDeliveryMutation();
@@ -164,7 +167,13 @@ export function SupplierView({ id }: { id: string }) {
         <PayDialog
           title={`Pay ${supplier.name}`}
           owed={supplier.money.owed}
-          hint="The oldest deliveries not fully paid are paid first."
+          hint={
+            soldOwed === undefined
+              ? "Sold items are paid first, then the unsold ones, oldest delivery first."
+              : soldOwed > 0
+                ? `Sold items are paid first (${formatPrice(soldOwed)}), then the unsold ones, oldest delivery first.`
+                : "Sold items are all paid. This goes to the unsold ones, oldest delivery first."
+          }
           isLoading={payState.isLoading}
           error={payState.error}
           onClose={() => {

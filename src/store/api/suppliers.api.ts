@@ -50,7 +50,7 @@ export const suppliersApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/admin/suppliers/${id}`, method: "DELETE" }),
       invalidatesTags: ["Suppliers"],
     }),
-    /** One amount: the oldest deliveries are paid first */
+    /** One amount: sold items are paid first, then unsold ones, oldest deliveries first */
     paySupplier: build.mutation<ApiResponse<SupplierWithMoney & { deliveriesPaid: number }>, PaymentInput & { id: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/suppliers/${id}/payments`, method: "POST", body }),
       invalidatesTags: ["Suppliers", "Inventory"],
