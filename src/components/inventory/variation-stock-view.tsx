@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowDownUp, ClipboardList, Loader2, Pencil, Minus, Plus, Printer } from "lucide-react";
+import { ArrowDownUp, ClipboardList, Loader2, Pencil, Minus, Percent, Plus, Printer } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AddToOrderDialog } from "@/components/orders/add-to-order-dialog";
@@ -17,6 +17,7 @@ import { customerPrice } from "@/lib/pricing";
 import { useGetSettingsQuery } from "@/store/api/settings.api";
 import { useGetVariationStockQuery } from "@/store/api/inventory.api";
 import type { Batch } from "@/types/inventory";
+import { ProductDiscountDialog } from "@/components/discounts/product-discount-dialog";
 import { ExpiryBadge } from "./expiry-badge";
 import { LowStockAlert } from "./low-stock-alert";
 import { PrintLabelsDialog } from "./print-labels-dialog";
@@ -27,7 +28,7 @@ import { PaymentBadge } from "@/components/suppliers/payment-badge";
 import { usePayDeliveryMutation } from "@/store/api/suppliers.api";
 
 
-type OpenDialog = { type: "receive" | "reduce" | "labels" | "order" } | { type: "edit" | "adjust" | "pay"; batch: Batch } | null;
+type OpenDialog = { type: "receive" | "reduce" | "labels" | "order" | "discount" } | { type: "edit" | "adjust" | "pay"; batch: Batch } | null;
 
 /** One variation: its batches and what happened to its stock */
 export function VariationStockView({ id }: { id: string }) {
@@ -40,7 +41,7 @@ export function VariationStockView({ id }: { id: string }) {
 
   if (isLoading) return <Loader2 className="mx-auto mt-16 size-6 animate-spin text-brand-600" aria-label="Loading" />;
   if (!data) return <p className="py-16 text-center text-sm text-red-600">{getErrorMessage(error) || "Not found"}</p>;
-  const { variation, product, stock, batches, expiryRequired } = data.data;
+  const { variation, product, stock, discount, batches, expiryRequired } = data.data;
 
   const title = variation.name ? `${product.name} · ${variation.name}` : product.name;
   const close = () => setDialog(null);
@@ -61,6 +62,9 @@ export function VariationStockView({ id }: { id: string }) {
             </Button>
             <Button type="button" variant="secondary" onClick={() => setDialog({ type: "order" })}>
               <ClipboardList className="size-4" aria-hidden /> Add to order
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setDialog({ type: "discount" })} disabled={stock.onHand === 0}>
+              <Percent className="size-4" aria-hidden /> Discount
             </Button>
             <Button type="button" variant="secondary" onClick={() => setDialog({ type: "reduce" })} disabled={stock.onHand + stock.expired === 0}>
               <Minus className="size-4" aria-hidden /> Decrease
@@ -93,6 +97,25 @@ export function VariationStockView({ id }: { id: string }) {
           Open product
         </Link>
       </p>
+
+      {discount && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50/50 p-4 text-sm">
+          <p className="min-w-0 text-gray-800">
+            <strong className="font-semibold text-gray-900">
+              {discount.left} of {stock.onHand} on discount at {formatPrice(discount.price)}
+            </strong>{" "}
+            ({discount.type === "percent" ? `${discount.value}%` : formatPrice(discount.value)} off){discount.reason && ` · ${discount.reason}`}
+          </p>
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={() => setDialog({ type: "discount" })} className="min-h-9 font-medium text-brand-700 hover:underline">
+              Change
+            </button>
+            <Link href="/discounts" className="inline-flex min-h-9 items-center font-medium text-brand-700 hover:underline">
+              All discounts
+            </Link>
+          </div>
+        </section>
+      )}
 
       <LowStockAlert variationId={id} level={variation.lowStockLevel} onHand={stock.onHand} />
 
@@ -201,6 +224,7 @@ export function VariationStockView({ id }: { id: string }) {
           }}
         />
       )}
+      {dialog?.type === "discount" && <ProductDiscountDialog variationId={id} onClose={close} onDone={done} />}
       {dialog?.type === "reduce" && <DecreaseDialog variationId={id} onHand={stock.onHand} expired={stock.expired} onClose={close} onDone={done} />}
       {dialog?.type === "edit" && <EditBatchDialog batch={dialog.batch} expiryRequired={expiryRequired} barcodes={variation.barcodes.map((item) => item.barcode)} onClose={close} onDone={done} />}
       {dialog?.type === "adjust" && <AdjustDialog batch={dialog.batch} onClose={close} onDone={done} />}

@@ -9,10 +9,16 @@ export interface CartLine {
   onHand: number;
   quantity: number;
   discount: { type: "amount" | "percent"; value: string; reason: string } | null;
+  /** The product has units on discount: how many are left and what comes off each */
+  stock?: { id: string; left: number; amountOff: number } | null;
+  /** How many of the line are discounted ones. Not chosen = as many as there are */
+  onDiscount?: number | null;
 }
 
 export interface SaleDraft {
   lines: CartLine[];
+  /** On the whole sale; empty value = none */
+  discount: { type: "amount" | "percent"; value: string; reason: string };
   /** "" = Walk-in customer */
   channelId: string;
   /** Came from a live video */
@@ -32,6 +38,7 @@ export interface SaleDraft {
 
 export const emptySaleDraft = (): SaleDraft => ({
   lines: [],
+  discount: { type: "amount", value: "", reason: "" },
   channelId: "",
   fromLive: false,
   contactedAt: "",
@@ -78,9 +85,20 @@ export const cents = (value: number) => Math.round(value * 100);
 export const birr = (value: number) => value / 100;
 export const amountOf = (text: string) => (text.trim() === "" ? 0 : Number(text));
 
+/** Units of the line sold at the product's discount */
+export const discountedUnits = (line: CartLine) => (line.stock ? Math.min(line.onDiscount ?? line.quantity, line.quantity, line.stock.left) : 0);
+
 export const lineMoney = (line: CartLine) => {
   const gross = cents(line.price) * line.quantity;
+  const stockDiscount = line.stock ? cents(line.stock.amountOff) * discountedUnits(line) : 0;
+  const before = gross - stockDiscount;
   const value = line.discount ? amountOf(line.discount.value) : 0;
-  const discount = !line.discount || !(value > 0) ? 0 : line.discount.type === "percent" ? Math.round((gross * Math.min(value, 100)) / 100) : cents(value);
-  return { gross, discount, total: gross - discount };
+  const discount = !line.discount || !(value > 0) ? 0 : line.discount.type === "percent" ? Math.round((before * Math.min(value, 100)) / 100) : cents(value);
+  return { gross, stockDiscount, discount, total: before - discount };
+};
+
+/** What comes off the whole sale, in cents, from the lines' total */
+export const saleDiscountOf = (discount: SaleDraft["discount"], total: number) => {
+  const value = amountOf(discount.value);
+  return !(value > 0) ? 0 : discount.type === "percent" ? Math.round((total * value) / 100) : cents(value);
 };

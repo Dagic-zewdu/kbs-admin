@@ -1,3 +1,4 @@
+import type { RunningDiscount } from "./discount";
 import type { ProductStatus } from "./product";
 import type { DeliveryMoney, PaymentStatus } from "./supplier";
 
@@ -46,6 +47,8 @@ export interface InventoryItem {
   lowStockLevel: number;
   product: { id: string; name: string; status: ProductStatus; photoUrl?: string | null };
   stock: VariationStock;
+  /** Some units are on discount */
+  discount: RunningDiscount | null;
 }
 
 export interface Batch {
@@ -86,10 +89,11 @@ export interface StockMovement {
 }
 
 export interface VariationStockDetail {
-  variation: Omit<InventoryItem, "product" | "stock"> & { barcodes: VariationBarcode[]; costPrice: number | null; compareAtPrice: number | null };
+  variation: Omit<InventoryItem, "product" | "stock" | "discount"> & { barcodes: VariationBarcode[]; costPrice: number | null; compareAtPrice: number | null };
   product: InventoryItem["product"];
   expiryRequired: boolean;
   stock: VariationStock;
+  discount: RunningDiscount | null;
   batches: Batch[];
   movements: StockMovement[];
 }

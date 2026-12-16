@@ -56,6 +56,8 @@ export interface OrderSummary {
 
 export interface OrderLine {
   id: string;
+  /** Order product ID: PO-000012-003 */
+  code: string;
   /** Not registered yet: register it before adding to stock */
   isNew: boolean;
   /** With the size or shade */
@@ -145,6 +147,23 @@ export interface UpdateOrderLine extends Partial<OrderPrice> {
 }
 
 export type ReceiveOrderLine = ReceiveStock;
+
+/** What the supplier's file changes on the order */
+export interface SupplierFileChanges {
+  updates: {
+    lineId: string;
+    code: string;
+    row: number;
+    name: string;
+    currency: OrderCurrency;
+    supplierPrice: { from: number | null; to: number } | null;
+    quantity: { from: number; to: number } | null;
+  }[];
+  additions: { row: number; name: string; category: string | null; url: string | null; quantity: number; supplierPrice: number | null; currency: OrderCurrency }[];
+  unchanged: number;
+  /** Rows that are skipped, and why */
+  problems: { row: number; id: string | null; name: string | null; message: string }[];
+}
 
 export const orderStatusLabels: Record<OrderStatus, string> = {
   draft: "Draft",

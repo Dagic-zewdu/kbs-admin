@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Ban, CheckCircle2, CircleDashed, ExternalLink, Heart, Link2, Loader2, Minus, Package, PackagePlus, Pencil, Plus, RotateCcw, Send, Sparkles, Tag, Trash2, Truck, Undo2, X } from "lucide-react";
+import { Ban, CheckCircle2, CircleDashed, ExternalLink, FileUp, Heart, Link2, Loader2, Minus, Package, PackagePlus, Pencil, Plus, RotateCcw, Send, Sparkles, Tag, Trash2, Truck, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -25,6 +25,7 @@ import {
 import { useGetSupplierQuery } from "@/store/api/suppliers.api";
 import type { Order, OrderLine } from "@/types/order";
 import { ExportButtons } from "./export-buttons";
+import { ImportDialog } from "./import-dialog";
 import { AddLineDialog, EditLineDialog, LinkProductDialog } from "./line-dialogs";
 import { formatMoney } from "./money";
 import { OrderDialog } from "./order-dialog";
@@ -32,7 +33,7 @@ import { OrderStatusBadge } from "./status-badge";
 import { ProfitText, SupplierPriceDialog } from "./supplier-price";
 
 type OpenDialog =
-  | { type: "add" | "edit-order" | "ordered" | "draft" | "cancel" | "reopen" | "delete" }
+  | { type: "add" | "import" | "edit-order" | "ordered" | "draft" | "cancel" | "reopen" | "delete" }
   | { type: "edit" | "remove" | "link" | "receive" | "supplier-price"; line: OrderLine }
   | null;
 
@@ -135,6 +136,11 @@ export function OrderView({ id }: { id: string }) {
           <>
             <ExportButtons orderId={id} fileName={title} onError={setExportError} />
             {order.status !== "cancelled" && (
+              <Button type="button" variant="secondary" onClick={() => setDialog({ type: "import" })} title="The file the supplier filled in">
+                <FileUp className="size-4" aria-hidden /> Import
+              </Button>
+            )}
+            {order.status !== "cancelled" && (
               <Button type="button" variant="secondary" onClick={() => setDialog({ type: "edit-order" })}>
                 <Pencil className="size-4" aria-hidden /> Edit
               </Button>
@@ -192,7 +198,7 @@ export function OrderView({ id }: { id: string }) {
             <dd className="mt-1 text-2xl font-semibold tabular-nums">
               <ProfitText value={order.totals.supplierProfit} />
             </dd>
-            <dd className="mt-0.5 text-xs text-gray-500">Their price − our price, for {order.totals.supplierPriced} {order.totals.supplierPriced === 1 ? "product" : "products"}</dd>
+            <dd className="mt-0.5 text-xs text-gray-500">Their price − our price, where both are known</dd>
           </div>
         )}
         <div className="rounded-xl border border-gray-200 bg-white p-4">
@@ -291,6 +297,7 @@ export function OrderView({ id }: { id: string }) {
                         )}
                       </p>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+                        <span title="Order product ID">{line.code}</span>
                         {line.isNew ? (
                           <span className="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700">New product</span>
                         ) : (
@@ -333,7 +340,7 @@ export function OrderView({ id }: { id: string }) {
                     )}
                     {line.supplierPrice !== null && (
                       <p className="text-xs text-gray-600">
-                        Supplier: {formatMoney(line.supplierPrice, line.currency)} each · profit <ProfitText value={line.totalSupplierProfitEtb ?? 0} />
+                        Supplier: {formatMoney(line.supplierPrice, line.currency)} each{line.totalSupplierProfitEtb !== null && <> · profit <ProfitText value={line.totalSupplierProfitEtb} /></>}
                       </p>
                     )}
                     {line.hostessPrice > 0 ? (
@@ -445,6 +452,7 @@ export function OrderView({ id }: { id: string }) {
           </div>
         </div>
       )}
+      {dialog?.type === "import" && <ImportDialog orderId={id} onClose={close} onDone={done} />}
       {dialog?.type === "add" && <AddLineDialog orderId={id} orderHostess={order.hostessPrice} onClose={close} onDone={done} />}
       {dialog?.type === "edit" && <EditLineDialog orderId={id} orderHostess={order.hostessPrice} line={dialog.line} onClose={close} onDone={done} />}
       {dialog?.type === "supplier-price" && <SupplierPriceDialog orderId={id} line={dialog.line} onClose={close} onDone={done} />}

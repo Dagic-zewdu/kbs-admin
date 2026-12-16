@@ -9,6 +9,7 @@ import { ScanInput } from "@/components/barcode/scan-input";
 import { accountLine, MethodSelect, useMethods } from "@/components/company-lists/method-select";
 import { useListChannelsQuery } from "@/store/api/settings.api";
 import { MultiScanDialog, type ScannedLine } from "./multi-scan-dialog";
+import { DiscountInput } from "@/components/discounts/discount-input";
 import { DelivererSelect } from "@/components/deliverers/deliverer-select";
 import { Field, inputClasses } from "@/components/inventory/field";
 import { Alert } from "@/components/ui/alert";
@@ -26,7 +27,7 @@ import { useAppSelector } from "@/store/hooks";
 import type { Deliverer } from "@/types/deliverer";
 import type { ChannelKind, SalesChannel } from "@/types/company-lists";
 import { problemText, saleProblemLabels, type SaleInput, type SaleLookup } from "@/types/sale";
-import { amountOf, birr, cents, emptySaleDraft, lineMoney, saleDraftStore, type CartLine, type SaleDraft } from "./sale-draft";
+import { amountOf, birr, cents, discountedUnits, emptySaleDraft, lineMoney, saleDiscountOf, saleDraftStore, type CartLine, type SaleDraft } from "./sale-draft";
 
 /** Channels with live videos */
 const LIVE_KINDS: ChannelKind[] = ["tiktok", "instagram", "facebook"];
@@ -85,8 +86,9 @@ function SaleForm({ userId }: { userId: string }) {
         const wanted = (existing?.quantity ?? 0) + item.quantity;
         const capped = Math.min(wanted, variation.onHand);
         if (capped < wanted) warnings.push(`Only ${variation.onHand} of ${[item.lookup.product.name, variation.name].filter(Boolean).join(" · ")} in stock.`);
+        const stock = variation.discount && { id: variation.discount.id, left: variation.discount.left, amountOff: variation.discount.amountOff };
         next = existing
-          ? next.map((line) => (line === existing ? { ...line, quantity: capped, onHand: variation.onHand, price: variation.price ?? line.price } : line))
+          ? next.map((line) => (line === existing ? { ...line, quantity: capped, onHand: variation.onHand, price: variation.price ?? line.price, stock } : line))
           : [
               ...next,
               {
@@ -98,6 +100,7 @@ function SaleForm({ userId }: { userId: string }) {
                 onHand: variation.onHand,
                 quantity: capped,
                 discount: null,
+                stock,
               },
             ];
       }
@@ -112,8 +115,9 @@ function SaleForm({ userId }: { userId: string }) {
   // ----- money -----
   const lines = draft.lines.map((line) => ({ line, money: lineMoney(line) }));
   const gross = lines.reduce((sum, item) => sum + item.money.gross, 0);
-  const discount = lines.reduce((sum, item) => sum + item.money.discount, 0);
-  const linesTotal = gross - discount;
+  const beforeSaleDiscount = lines.reduce((sum, item) => sum + item.money.total, 0);
+  const saleDiscount = saleDiscountOf(draft.discount, beforeSaleDiscount);
+  const linesTotal = beforeSaleDiscount - saleDiscount;
   const vatRate = settings?.data.vatEnabled ? settings.data.vatRate : 0;
   const vat = Math.round((linesTotal * cents(vatRate)) / 10000);
   const isDelivery = draft.mode === "delivery";
@@ -133,10 +137,12 @@ function SaleForm({ userId }: { userId: string }) {
         const value = amountOf(line.discount.value);
         if (!(value > 0)) return `Enter the discount on ${name}, or remove it.`;
         if (line.discount.type === "percent" && value > 100) return `A percent discount can be at most 100 (${name}).`;
-        if (money.discount > money.gross) return `The discount on ${name} is more than its price.`;
+        if (money.total < 0) return `The discount on ${name} is more than its price.`;
         if (line.discount.reason.trim().length < 2) return `Write why there is a discount on ${name}.`;
       }
     }
+    if (draft.discount.type === "percent" && amountOf(draft.discount.value) > 100) return "The discount on the whole sale can be at most 100%.";
+    if (saleDiscount > beforeSaleDiscount) return "The discount on the whole sale is more than its products.";
     if (isDelivery) {
       if (!draft.customerName.trim()) return "Enter the customer's name for delivery.";
       if (!draft.customerPhone.trim()) return "Enter the customer's phone for delivery.";
@@ -157,6 +163,7 @@ function SaleForm({ userId }: { userId: string }) {
       items: draft.lines.map((line) => ({
         variationId: line.variationId,
         quantity: line.quantity,
+        stockDiscount: line.stock && discountedUnits(line) > 0 ? { id: line.stock.id, quantity: discountedUnits(line) } : null,
         discount:
           line.discount && amountOf(line.discount.value) > 0
             ? {
@@ -166,6 +173,7 @@ function SaleForm({ userId }: { userId: string }) {
               }
             : null,
       })),
+      discount: saleDiscount > 0 ? { type: draft.discount.type, value: amountOf(draft.discount.value), reason: draft.discount.reason.trim() || null } : null,
       channelId: draft.channelId || walkInId,
       // Only for a channel the customer contacts us through
       fromLive: !isWalkIn && LIVE_KINDS.includes(chosenChannel?.kind ?? "other") && draft.fromLive,
@@ -189,6 +197,17 @@ function SaleForm({ userId }: { userId: string }) {
       saleDraftStore.clear(userId);
       // The company prints receipts: open it and print by itself
       router.push(autoPrint ? `/sales/${result.data.data.id}/receipt?print=1` : `/sales/${result.data.data.id}?new=1`);
+      return;
+    }
+    // Someone else sold or ended the discounted units meanwhile: the line follows what is left, and the total with it
+    const refused = result.error && "data" in result.error ? (result.error.data as { code?: string; error?: { variationId?: string; available?: number } } | undefined) : undefined;
+    if (refused?.code === "NOT_ON_DISCOUNT") {
+      const left = refused.error?.available ?? 0;
+      setDraft((current) => ({
+        ...current,
+        lines: current.lines.map((line) => (line.variationId === refused.error?.variationId && line.stock ? { ...line, stock: left ? { ...line.stock, left } : null } : line)),
+      }));
+      setLocalError(`${getErrorMessage(result.error)}. The total changed: check it, then complete the sale.`);
     }
   };
 
@@ -269,9 +288,30 @@ function SaleForm({ userId }: { userId: string }) {
               </div>
             )}
 
+            <div className="space-y-2 border-t border-gray-100 pt-3">
+              <p className="text-sm font-medium text-gray-700">Discount on the whole sale (optional)</p>
+              <DiscountInput
+                type={draft.discount.type}
+                value={draft.discount.value}
+                onChange={(update) => change({ discount: { ...draft.discount, ...update } })}
+                label="Discount on the whole sale"
+              />
+              {amountOf(draft.discount.value) > 0 && (
+                <input
+                  value={draft.discount.reason}
+                  maxLength={200}
+                  aria-label="Why the discount on the whole sale"
+                  placeholder="Why (optional)"
+                  onChange={(event) => change({ discount: { ...draft.discount, reason: event.target.value } })}
+                  className={inputClasses}
+                />
+              )}
+            </div>
+
             <dl className="space-y-1.5 border-t border-gray-100 pt-3 text-sm">
               <Row label="Products" value={birr(gross)} />
-              {discount > 0 && <Row label="Discounts" value={-birr(discount)} />}
+              {gross > beforeSaleDiscount && <Row label="Discounts on products" value={-birr(gross - beforeSaleDiscount)} />}
+              {saleDiscount > 0 && <Row label="Discount on the whole sale" value={-birr(saleDiscount)} />}
               {vat > 0 && <Row label={`VAT ${vatRate}%`} value={birr(vat)} />}
               {isDelivery && <Row label="Delivery (customer's part)" value={birr(customerShare)} />}
               <div className="flex items-baseline justify-between border-t border-gray-100 pt-2">
@@ -429,6 +469,11 @@ function Scanner({
                   {variation.id === lookup.scannedVariationId && <span className="ml-1.5 text-xs font-normal text-brand-700">scanned</span>}
                 </span>
                 <span className="block text-gray-600">{formatPrice(variation.customerPrice)}</span>
+                {variation.discount && (
+                  <span className="block text-xs font-medium text-brand-700">
+                    {variation.discount.left} on discount: {formatPrice(variation.discount.amountOff)} off
+                  </span>
+                )}
                 <span className="block text-xs text-gray-500">
                   {variation.problem
                     ? saleProblemLabels[variation.problem]
@@ -536,46 +581,43 @@ function Cart({ lines, setLine, onRemove }: { lines: CartLine[]; setLine: (varia
                   </button>
                 )}
                 <p className="ml-auto text-right text-sm">
-                  {money.discount > 0 && <span className="mr-2 text-gray-400 line-through">{formatPrice(birr(money.gross))}</span>}
+                  {money.total < money.gross && <span className="mr-2 text-gray-400 line-through">{formatPrice(birr(money.gross))}</span>}
                   <span className="font-semibold text-gray-900">{formatPrice(birr(money.total))}</span>
                 </p>
               </div>
+              {line.stock && line.stock.left > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-brand-50/60 px-3 py-2 text-sm text-gray-800">
+                  <p>
+                    <strong className="font-semibold text-brand-800">On discount:</strong> {formatPrice(line.stock.amountOff)} off each, {line.stock.left} left
+                  </p>
+                  <div className="flex items-center gap-1" role="group" aria-label="Units at the discount">
+                    <button
+                      type="button"
+                      onClick={() => setLine(line.variationId, { onDiscount: discountedUnits(line) - 1 })}
+                      disabled={discountedUnits(line) <= 0}
+                      aria-label="One less at the discount"
+                      className="flex size-9 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 disabled:opacity-40"
+                    >
+                      <Minus className="size-4" aria-hidden />
+                    </button>
+                    <span className="min-w-14 text-center tabular-nums">
+                      {discountedUnits(line)} of {line.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLine(line.variationId, { onDiscount: discountedUnits(line) + 1 })}
+                      disabled={discountedUnits(line) >= Math.min(line.quantity, line.stock.left)}
+                      aria-label="One more at the discount"
+                      className="flex size-9 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 disabled:opacity-40"
+                    >
+                      <Plus className="size-4" aria-hidden />
+                    </button>
+                  </div>
+                </div>
+              )}
               {line.discount && (
                 <div className="space-y-2 rounded-lg bg-gray-50 p-3">
-                  <div className="flex gap-2">
-                    <div className="flex shrink-0 rounded-lg border border-gray-300 bg-white p-0.5 text-sm">
-                      {(["amount", "percent"] as const).map((type) => (
-                        <button
-                          key={type}
-                          type="button"
-                          aria-pressed={line.discount!.type === type}
-                          onClick={() =>
-                            setLine(line.variationId, {
-                              discount: { ...line.discount!, type },
-                            })
-                          }
-                          className={clsx("min-h-9 rounded-md px-3 font-medium", line.discount!.type === type ? "bg-brand-600 text-white" : "text-gray-600")}
-                        >
-                          {type === "amount" ? "ETB" : "%"}
-                        </button>
-                      ))}
-                    </div>
-                    <input
-                      inputMode="decimal"
-                      value={line.discount.value}
-                      aria-label="Discount"
-                      placeholder={line.discount.type === "amount" ? "100" : "10"}
-                      onChange={(event) =>
-                        setLine(line.variationId, {
-                          discount: {
-                            ...line.discount!,
-                            value: decimalText(event.target.value),
-                          },
-                        })
-                      }
-                      className={inputClasses}
-                    />
-                  </div>
+                  <DiscountInput type={line.discount.type} value={line.discount.value} onChange={(update) => setLine(line.variationId, { discount: { ...line.discount!, ...update } })} />
                   <input
                     value={line.discount.reason}
                     maxLength={200}

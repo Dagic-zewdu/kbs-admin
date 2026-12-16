@@ -306,7 +306,9 @@ function Lines({ sale }: { sale: Sale }) {
               <p className="font-medium text-gray-900">{[item.productName, item.variationName].filter(Boolean).join(" · ")}</p>
               <p className="text-gray-500">
                 {item.quantity} × {formatPrice(item.unitPrice)} · {item.sku}
+                {item.stockDiscount && ` · ${item.stockDiscount.quantity} on discount, ${formatPrice(item.stockDiscount.amount)} off`}
                 {item.discount && ` · ${item.discount.percent ? `${item.discount.percent}%` : formatPrice(item.discount.amount)} off (${item.discount.reason})`}
+                {item.saleDiscountShare > 0 && ` · ${formatPrice(item.saleDiscountShare)} of the sale's discount`}
               </p>
               <p className="text-xs text-gray-400">
                 Cost {formatPrice(item.cost)}
@@ -320,7 +322,15 @@ function Lines({ sale }: { sale: Sale }) {
       </ul>
       <dl className="space-y-1 border-t border-gray-100 px-4 py-3 text-sm">
         <Total label="Products" value={money.grossTotal} />
-        {money.discountTotal > 0 && <Total label="Discounts" value={-money.discountTotal} />}
+        {money.discountTotal > (money.saleDiscount?.amount ?? 0) && (
+          <Total label="Discounts on products" value={-(Math.round((money.discountTotal - (money.saleDiscount?.amount ?? 0)) * 100) / 100)} />
+        )}
+        {money.saleDiscount && (
+          <Total
+            label={`Discount on the whole sale${money.saleDiscount.percent ? ` ${money.saleDiscount.percent}%` : ""}${money.saleDiscount.reason ? ` (${money.saleDiscount.reason})` : ""}`}
+            value={-money.saleDiscount.amount}
+          />
+        )}
         {money.vatAmount > 0 && <Total label={`VAT ${money.vatRate}%`} value={money.vatAmount} />}
         {money.returnedTotal > 0 && <Total label="Returned" value={-(money.returnedTotal + money.returnedVat)} />}
         {(money.deliveryCharge > 0 || sale.delivery) && <Total label="Delivery (customer's part)" value={money.deliveryCharge} />}

@@ -1,6 +1,12 @@
 import type { ApiResponse } from "@/types/auth";
-import type { ExchangeRate, Order, OrderLineInput, OrderPage, OrderStatus, ReceiveOrderLine, UpdateOrderLine } from "@/types/order";
+import type { ExchangeRate, Order, OrderLineInput, OrderPage, OrderStatus, ReceiveOrderLine, SupplierFileChanges, UpdateOrderLine } from "@/types/order";
 import { baseApi } from "./base-api";
+
+const fileBody = (file: File) => {
+  const body = new FormData();
+  body.append("file", file);
+  return body;
+};
 
 export interface ListOrdersArgs {
   page: number;
@@ -76,6 +82,14 @@ export const ordersApi = baseApi.injectEndpoints({
       query: ({ orderId, ...body }) => ({ url: `/admin/orders/${orderId}/arrived`, method: "POST", body }),
       invalidatesTags: ["Orders"],
     }),
+    /** Reads the supplier's file; nothing is saved */
+    previewSupplierFile: build.mutation<ApiResponse<SupplierFileChanges>, { orderId: string; file: File }>({
+      query: ({ orderId, file }) => ({ url: `/admin/orders/${orderId}/import/preview`, method: "POST", body: fileBody(file) }),
+    }),
+    importSupplierFile: build.mutation<ApiResponse<SupplierFileChanges & { order: Order }>, { orderId: string; file: File }>({
+      query: ({ orderId, file }) => ({ url: `/admin/orders/${orderId}/import`, method: "POST", body: fileBody(file) }),
+      invalidatesTags: ["Orders"],
+    }),
     receiveOrderLine: build.mutation<ApiResponse<Order>, ReceiveOrderLine & { orderId: string; lineId: string }>({
       query: ({ orderId, lineId, ...body }) => ({ url: `/admin/orders/${orderId}/lines/${lineId}/receive`, method: "POST", body }),
       invalidatesTags: ["Orders", "Inventory", "Products", "Product", "Suppliers", "Wishlists"],
@@ -99,4 +113,6 @@ export const {
   useRemoveOrderLineMutation,
   useReceiveOrderLineMutation,
   useMarkArrivedMutation,
+  usePreviewSupplierFileMutation,
+  useImportSupplierFileMutation,
 } = ordersApi;

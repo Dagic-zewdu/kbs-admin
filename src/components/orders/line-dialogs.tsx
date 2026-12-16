@@ -67,7 +67,7 @@ export function AddLineDialog({ orderId, orderHostess, onClose, onDone }: { orde
     if (!text.trim()) return setLocalError("Type the product name.");
     if (picked && needsVariation && !variationId) return setLocalError("Choose which variation to order.");
     if (!(units >= 1)) return setLocalError("The quantity is at least 1.");
-    if (!picked && url.trim() && !isLink(url.trim())) return setLocalError("Enter a full link, starting with http:// or https://");
+    if (url.trim() && !isLink(url.trim())) return setLocalError("Enter a full link, starting with http:// or https://");
     const price = toOrderPrice(priceText, currency, rates);
     if (typeof price === "string") return setLocalError(price);
     const supplierPrice = toSupplierPrice(supplierText);
@@ -76,7 +76,7 @@ export function AddLineDialog({ orderId, orderHostess, onClose, onDone }: { orde
     if (typeof hostessPrice === "string") return setLocalError(hostessPrice);
     setLocalError("");
     const product = picked
-      ? { variationId: needsVariation ? variationId! : variations[0].id }
+      ? { variationId: needsVariation ? variationId! : variations[0].id, url: url.trim() || null }
       : { name: text.trim(), variantName: variant.trim() || null, url: url.trim() || null, photoFileId: photo?.id ?? null };
     const result = await add({ orderId, lines: [{ ...product, ...price, ...(supplierPrice !== null ? { supplierPrice } : {}), ...(hostessPrice !== null ? { hostessPrice } : {}), quantity: units, note: note.trim() || null }] });
     if (result.data) {
@@ -127,12 +127,12 @@ export function AddLineDialog({ orderId, orderHostess, onClose, onDone }: { orde
           <Field label="Size or shade (optional)">
             <input value={variant} onChange={(event) => setVariant(event.target.value)} maxLength={80} placeholder="50 ml" className={inputClasses} />
           </Field>
-          <Field label="Link (optional)">
-            <input value={url} onChange={(event) => setUrl(event.target.value)} inputMode="url" maxLength={1000} placeholder="https://…" className={inputClasses} />
-          </Field>
           <PhotoField photo={photo} onChange={setPhoto} onError={setLocalError} />
         </div>
       )}
+      <Field label="Link for the supplier (optional)">
+        <input value={url} onChange={(event) => setUrl(event.target.value)} inputMode="url" maxLength={1000} placeholder="https://…" className={inputClasses} />
+      </Field>
       <CurrencyFields value={currency} onChange={setCurrency} rates={rates} />
       <div className="grid gap-4 sm:grid-cols-2">
         <PriceInput value={priceText} onChange={setPriceText} currency={currency.currency} form={currency} rates={rates} />
@@ -153,7 +153,7 @@ export function AddLineDialog({ orderId, orderHostess, onClose, onDone }: { orde
   );
 }
 
-/** Change an order product: quantity, price and note; for a new product its name, link and photo */
+/** Change an order product: quantity, price, link and note; for a new product its name and photo */
 export function EditLineDialog({
   orderId,
   orderHostess,
@@ -187,7 +187,7 @@ export function EditLineDialog({
     const units = Number(quantity);
     if (line.isNew && !name.trim()) return setLocalError("Enter the product name.");
     if (!(units >= min)) return setLocalError(line.receivedQuantity ? `${line.receivedQuantity} already arrived: the quantity is at least that.` : "The quantity is at least 1.");
-    if (line.isNew && url.trim() && !isLink(url.trim())) return setLocalError("Enter a full link, starting with http:// or https://");
+    if (url.trim() && !isLink(url.trim())) return setLocalError("Enter a full link, starting with http:// or https://");
     const price = toOrderPrice(priceText, currencyForm, rates);
     if (typeof price === "string") return setLocalError(price);
     const supplierPrice = toSupplierPrice(supplierText);
@@ -203,7 +203,8 @@ export function EditLineDialog({
       hostessPrice,
       quantity: units,
       note: note.trim() || null,
-      ...(line.isNew ? { name: name.trim(), variantName: variant.trim() || null, url: url.trim() || null, photoFileId: photo?.id ?? null } : {}),
+      url: url.trim() || null,
+      ...(line.isNew ? { name: name.trim(), variantName: variant.trim() || null, photoFileId: photo?.id ?? null } : {}),
     });
     if (result.data) onDone("Saved.");
   };
@@ -220,16 +221,14 @@ export function EditLineDialog({
               <input value={variant} onChange={(event) => setVariant(event.target.value)} maxLength={80} placeholder="50 ml" className={inputClasses} />
             </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Link (optional)">
-              <input value={url} onChange={(event) => setUrl(event.target.value)} inputMode="url" maxLength={1000} placeholder="https://…" className={inputClasses} />
-            </Field>
-            <PhotoField photo={photo} onChange={setPhoto} onError={setLocalError} />
-          </div>
+          <PhotoField photo={photo} onChange={setPhoto} onError={setLocalError} />
         </>
       ) : (
         <p className="text-sm text-gray-600">The name and photo come from the product.</p>
       )}
+      <Field label="Link for the supplier (optional)">
+        <input value={url} onChange={(event) => setUrl(event.target.value)} inputMode="url" maxLength={1000} placeholder="https://…" className={inputClasses} />
+      </Field>
       <CurrencyFields value={currencyForm} onChange={setCurrency} rates={rates} />
       <div className="grid gap-4 sm:grid-cols-2">
         <PriceInput value={priceText} onChange={setPriceText} currency={currencyForm.currency} form={currencyForm} rates={rates} />

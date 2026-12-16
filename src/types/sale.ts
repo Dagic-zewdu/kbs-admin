@@ -1,5 +1,6 @@
 import type { ChannelRef, MethodRef } from "./company-lists";
 import type { DelivererType } from "./deliverer";
+import type { RunningDiscount } from "./discount";
 import type { ProductStatus } from "./product";
 
 export type SaleStatus = "completed" | "cancelled" | "returned" | "partly_returned";
@@ -21,6 +22,8 @@ export interface SaleLookup {
     barcode: string | null;
     price: number | null;
     customerPrice: number | null;
+    /** Some units are on discount */
+    discount: RunningDiscount | null;
     onHand: number;
     nextExpiry: string | null;
     canBeSold: boolean;
@@ -30,7 +33,10 @@ export interface SaleLookup {
 
 export interface SaleMoney {
   grossTotal: number;
+  /** Every discount */
   discountTotal: number;
+  /** The one on the whole sale (in discountTotal too) */
+  saleDiscount: { amount: number; percent: number | null; reason: string | null } | null;
   linesTotal: number;
   vatRate: number;
   vatAmount: number;
@@ -90,7 +96,12 @@ export interface SaleItem {
   sku: string;
   quantity: number;
   unitPrice: number;
+  /** Units sold from the discounted ones, and what came off for them */
+  stockDiscount: { quantity: number; amount: number } | null;
+  /** The line's own discount */
   discount: { amount: number; percent: number | null; reason: string | null } | null;
+  /** Its part of the discount on the whole sale */
+  saleDiscountShare: number;
   lineTotal: number;
   cost: number;
   profit: number;
@@ -134,7 +145,14 @@ export interface SaleListItem extends SaleSummary {
 }
 
 export interface SaleInput {
-  items: { variationId: string; quantity: number; discount: { type: "amount" | "percent"; value: number; reason: string } | null }[];
+  items: {
+    variationId: string;
+    quantity: number;
+    stockDiscount: { id: string; quantity: number } | null;
+    discount: { type: "amount" | "percent"; value: number; reason: string } | null;
+  }[];
+  /** On the whole sale */
+  discount: { type: "amount" | "percent"; value: number; reason: string | null } | null;
   channelId: string;
   fromLive: boolean;
   contactedAt: string | null;

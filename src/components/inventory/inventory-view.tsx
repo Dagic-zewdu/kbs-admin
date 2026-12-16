@@ -19,6 +19,7 @@ import { customerPrice } from "@/lib/pricing";
 import { useGetSettingsQuery } from "@/store/api/settings.api";
 import { useListInventoryQuery } from "@/store/api/inventory.api";
 import type { InventoryFilter, InventoryItem } from "@/types/inventory";
+import { DiscountBadge } from "@/components/discounts/discount-badge";
 import { ExpiryBadge } from "./expiry-badge";
 import { PrintLabelsDialog, type LabelItem } from "./print-labels-dialog";
 
@@ -171,6 +172,7 @@ export function InventoryView() {
                     <span className="min-w-0 flex-1">
                       <span className="block break-words font-medium text-gray-900">{title(item)}</span>
                       <span className="block break-words text-xs text-gray-500">{item.sku}</span>
+                      <DiscountBadge discount={item.discount} />
                       {item.stock.nextExpiry && (
                         <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
                           Expires {formatDay(item.stock.nextExpiry)}
@@ -214,7 +216,14 @@ export function InventoryView() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-gray-600">{item.sku}</td>
                       <td className="hidden whitespace-nowrap px-4 py-3 text-gray-600 lg:table-cell">{item.barcode ?? "—"}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-gray-900">{formatPrice(item.price)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-gray-900">
+                        {formatPrice(item.price)}
+                        {item.discount && (
+                          <span className="mt-1 block">
+                            <DiscountBadge discount={item.discount} />
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <OnHand item={item} />
                       </td>

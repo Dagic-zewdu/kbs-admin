@@ -45,6 +45,12 @@ function Receipt({ sale, companyName, paper }: { sale: Sale; companyName: string
             </span>
             <span>{money(item.quantity * item.unitPrice)}</span>
           </div>
+          {item.stockDiscount && (
+            <div className={row}>
+              <span>Discount on {item.stockDiscount.quantity}</span>
+              <span>-{money(item.stockDiscount.amount)}</span>
+            </div>
+          )}
           {item.discount && (
             <div className={row}>
               <span>Discount{item.discount.percent ? ` ${item.discount.percent}%` : ""}</span>
@@ -55,6 +61,12 @@ function Receipt({ sale, companyName, paper }: { sale: Sale; companyName: string
         </div>
       ))}
       <hr className="my-2 border-dashed border-black" />
+      {totals.saleDiscount && (
+        <div className={row}>
+          <span>Discount{totals.saleDiscount.percent ? ` ${totals.saleDiscount.percent}%` : ""}</span>
+          <span>-{money(totals.saleDiscount.amount)}</span>
+        </div>
+      )}
       <div className={row}>
         <span>Subtotal</span>
         <span>{money(totals.linesTotal)}</span>
