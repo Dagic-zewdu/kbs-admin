@@ -29,7 +29,7 @@ export const salesApi = baseApi.injectEndpoints({
     }),
     createSale: build.mutation<ApiResponse<Sale>, SaleInput>({
       query: (body) => ({ url: "/admin/sales", method: "POST", body }),
-      invalidatesTags: ["Sales", "Inventory", "Deliverers", "Products"],
+      invalidatesTags: ["Sales", "Inventory", "Deliverers", "Products", "Suppliers"],
     }),
     addSalePayment: build.mutation<ApiResponse<Sale>, { id: string; amount: number; methodId: string; paidOn: string | null; note: string | null; viaDeliverer?: boolean }>({
       query: ({ id, ...body }) => ({ url: `/admin/sales/${id}/payments`, method: "POST", body }),
@@ -51,18 +51,18 @@ export const salesApi = baseApi.injectEndpoints({
       { id: string; status: Exclude<DeliveryStatus, "cancelled">; note?: string | null; collected?: { amount?: number; methodId?: string } }
     >({
       query: ({ id, ...body }) => ({ url: `/admin/sales/${id}/delivery/status`, method: "POST", body }),
-      invalidatesTags: ["Sales", "Deliverers", "Inventory", "Products"],
+      invalidatesTags: ["Sales", "Deliverers", "Inventory", "Products", "Suppliers"],
     }),
     cancelSale: build.mutation<ApiResponse<Sale>, { id: string; reason: string; refund: Refund | null }>({
       query: ({ id, ...body }) => ({ url: `/admin/sales/${id}/cancel`, method: "POST", body }),
-      invalidatesTags: ["Sales", "Deliverers", "Inventory", "Products"],
+      invalidatesTags: ["Sales", "Deliverers", "Inventory", "Products", "Suppliers"],
     }),
     returnSaleItems: build.mutation<
       ApiResponse<Sale>,
       { id: string; items: { saleItemId: string; quantity: number; damaged: boolean }[]; reason: ReturnReason; note: string | null; refund: Refund | null }
     >({
       query: ({ id, ...body }) => ({ url: `/admin/sales/${id}/returns`, method: "POST", body }),
-      invalidatesTags: ["Sales", "Inventory", "Products"],
+      invalidatesTags: ["Sales", "Inventory", "Products", "Suppliers"],
     }),
     refundSale: build.mutation<ApiResponse<Sale>, Refund & { id: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/sales/${id}/refunds`, method: "POST", body }),

@@ -172,7 +172,7 @@ export function SupplierView({ id }: { id: string }) {
               ? "Sold items are paid first, then the unsold ones, oldest delivery first."
               : soldOwed > 0
                 ? `Sold items are paid first (${formatPrice(soldOwed)}), then the unsold ones, oldest delivery first.`
-                : "Nothing is owed for sold items. This goes to the unsold ones, oldest delivery first."
+                : "Nothing is owed for sold items. This is paid ahead for the unsold ones, and covers whatever sells first."
           }
           isLoading={payState.isLoading}
           error={payState.error}
