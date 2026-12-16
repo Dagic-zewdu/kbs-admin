@@ -51,7 +51,7 @@ export function ImportDialog({ orderId, onClose, onDone }: { orderId: string; on
       onClose={onClose}
     >
       <p className="text-sm text-gray-600">
-        The Excel file you downloaded with “For supplier”, filled in (.xlsx or .csv). Rows with an order product ID update that product. Rows without one are added as new products.
+        The file you downloaded with “For supplier”, filled in (.xlsx or .csv). Rows with an order product ID update that product. Rows without one are added as new products.
       </p>
       <input
         ref={inputRef}
