@@ -1,9 +1,11 @@
 import type { ApiResponse, PaginatedResult } from "@/types/auth";
-import type { PaymentInput, Supplier, SupplierDelivery, SupplierFilter, SupplierInput, SupplierPayment, SupplierWithMoney } from "@/types/supplier";
+import type { PaySelectedInput, PaymentInput, Supplier, SupplierDelivery, SupplierFilter, SupplierInput, SupplierPayment, SupplierSoldItem, SupplierWithMoney } from "@/types/supplier";
 import { baseApi } from "./base-api";
 
 export type SuppliersPage = PaginatedResult<SupplierWithMoney> & { summary: { owed: number; overdue: number; suppliersOwed: number } };
 type Page = { page: number; limit: number };
+type PaidFilter = "all" | "owe" | "paid";
+export type SoldItemsPage = PaginatedResult<SupplierSoldItem> & { summary: { units: number; total: number; paid: number; owed: number } };
 
 /** Suppliers, their deliveries and our payments. Money is private to our company. */
 export const suppliersApi = baseApi.injectEndpoints({
@@ -20,8 +22,12 @@ export const suppliersApi = baseApi.injectEndpoints({
       query: (id) => `/admin/suppliers/${id}`,
       providesTags: ["Suppliers"],
     }),
-    listSupplierDeliveries: build.query<ApiResponse<PaginatedResult<SupplierDelivery>>, Page & { id: string }>({
+    listSupplierDeliveries: build.query<ApiResponse<PaginatedResult<SupplierDelivery>>, Page & { id: string; filter: PaidFilter }>({
       query: ({ id, ...params }) => ({ url: `/admin/suppliers/${id}/deliveries`, params }),
+      providesTags: ["Suppliers"],
+    }),
+    listSupplierSoldItems: build.query<ApiResponse<SoldItemsPage>, Page & { id: string; filter: PaidFilter }>({
+      query: ({ id, ...params }) => ({ url: `/admin/suppliers/${id}/sold-items`, params }),
       providesTags: ["Suppliers"],
     }),
     listSupplierPayments: build.query<ApiResponse<PaginatedResult<SupplierPayment>>, Page & { id: string }>({
@@ -49,6 +55,11 @@ export const suppliersApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `/admin/suppliers/${id}/payments`, method: "POST", body }),
       invalidatesTags: ["Suppliers", "Inventory"],
     }),
+    /** Exactly the chosen deliveries, all or none */
+    paySelected: build.mutation<ApiResponse<SupplierWithMoney & { deliveriesPaid: number }>, PaySelectedInput & { id: string }>({
+      query: ({ id, ...body }) => ({ url: `/admin/suppliers/${id}/payments/selected`, method: "POST", body }),
+      invalidatesTags: ["Suppliers", "Inventory"],
+    }),
     payDelivery: build.mutation<ApiResponse<SupplierWithMoney>, PaymentInput & { batchId: string }>({
       query: ({ batchId, ...body }) => ({ url: `/admin/suppliers/deliveries/${batchId}/payments`, method: "POST", body }),
       invalidatesTags: ["Suppliers", "Inventory"],
@@ -66,6 +77,8 @@ export const {
   useGetSupplierQuery,
   useListSupplierDeliveriesQuery,
   useListSupplierPaymentsQuery,
+  useListSupplierSoldItemsQuery,
+  usePaySelectedMutation,
   useCreateSupplierMutation,
   useUpdateSupplierMutation,
   useChangeSupplierStatusMutation,

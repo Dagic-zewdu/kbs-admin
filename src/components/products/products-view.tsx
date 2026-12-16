@@ -61,6 +61,8 @@ function Codes({ product }: { product: ProductSummary }) {
   );
 }
 
+const categoriesText = (product: ProductSummary) => product.categories.map((category) => category.path.join(" › ")).join(", ");
+
 /** The company's products in a table (cards on phones) */
 export function ProductsView() {
   const deleted = useSearchParams().get("deleted");
@@ -239,7 +241,7 @@ export function ProductsView() {
                         <ProductStatusBadge status={product.status} />
                       </div>
                       <p className="break-words text-xs text-gray-500">
-                        {[product.brand?.name, product.category?.path.join(" › ")].filter(Boolean).join(" · ") || "No brand or category yet"}
+                        {[product.brand?.name, categoriesText(product)].filter(Boolean).join(" · ") || "No brand or category yet"}
                       </p>
                       <p className="text-xs text-gray-700">
                         {priceText(product)} · {product.onHand} in stock
@@ -301,7 +303,7 @@ export function ProductsView() {
                       <td className="px-4 py-3">
                         <Codes product={product} />
                       </td>
-                      <td className="hidden max-w-40 truncate xl:table-cell px-4 py-3 text-gray-600">{product.category?.path.join(" › ") ?? "—"}</td>
+                      <td title={categoriesText(product)} className="hidden max-w-40 truncate xl:table-cell px-4 py-3 text-gray-600">{categoriesText(product) || "—"}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-gray-900">{priceText(product)}</td>
                       <td className={`px-4 py-3 ${product.onHand === 0 ? "text-red-700" : "text-gray-900"}`}>{product.onHand}</td>
                       <td className="whitespace-nowrap px-4 py-3">

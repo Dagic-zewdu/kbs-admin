@@ -76,8 +76,17 @@ export const productsApi = baseApi.injectEndpoints({
     >({
       query: (body) => ({ url: "/admin/products/ingredients/preview", method: "POST", body }),
     }),
-    listCategoryFields: build.query<ApiResponse<CategoryField[]>, string>({
-      query: (categoryId) => `/admin/categories/${categoryId}/fields`,
+    /** The extra fields of all these categories; one that several have is there once (the first category wins) */
+    listCategoryFields: build.query<CategoryField[], string[]>({
+      queryFn: async (categoryIds, _api, _options, fetchBase) => {
+        const results = await Promise.all(categoryIds.map((id) => fetchBase(`/admin/categories/${id}/fields`)));
+        const byKey = new Map<string, CategoryField>();
+        for (const { data, error } of results) {
+          if (error) return { error };
+          for (const field of (data as ApiResponse<CategoryField[]>).data) if (!byKey.has(field.key)) byKey.set(field.key, field);
+        }
+        return { data: [...byKey.values()] };
+      },
     }),
     /** Private upload (POST /v1/admin/files) */
     uploadProductPhoto: build.mutation<ApiResponse<UploadedFile>, File>({

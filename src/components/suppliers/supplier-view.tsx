@@ -26,9 +26,13 @@ import {
 import type { SupplierDelivery, SupplierPayment, SupplierWithMoney } from "@/types/supplier";
 import { PaymentAccountsList } from "@/components/payment-accounts/payment-accounts-list";
 import { SupplierOrders } from "@/components/orders/supplier-orders";
+import { PayBar, PayCheckbox, PayToolbar, usePaySelection, type PaidFilter } from "./pay-selection";
 import { PayDialog } from "./pay-dialog";
 import { PaymentBadge } from "./payment-badge";
 import { PlatformBadge } from "./platform-badge";
+import { SoldItems } from "./sold-items";
+
+const tabs = { deliveries: "Deliveries", payments: "Payments", sold: "Sold items" };
 
 type Dialog = { type: "pay" } | { type: "payDelivery"; delivery: SupplierDelivery } | { type: "remove"; payment: SupplierPayment } | { type: "status" } | { type: "delete" } | null;
 
@@ -37,7 +41,7 @@ export function SupplierView({ id }: { id: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const { data, isLoading, error } = useGetSupplierQuery(id);
-  const [tab, setTab] = useState<"deliveries" | "payments">("deliveries");
+  const [tab, setTab] = useState<keyof typeof tabs>("deliveries");
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState(params.get("saved") ? "Saved." : "");
   const [paySupplier, payState] = usePaySupplierMutation();
@@ -116,9 +120,9 @@ export function SupplierView({ id }: { id: string }) {
 
       <SupplierOrders supplierId={id} />
 
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <section className="overflow-clip rounded-xl border border-gray-200 bg-white">
         <div role="tablist" className="flex border-b border-gray-100 px-2">
-          {(["deliveries", "payments"] as const).map((item) => (
+          {(Object.keys(tabs) as (keyof typeof tabs)[]).map((item) => (
             <button
               key={item}
               type="button"
@@ -130,12 +134,14 @@ export function SupplierView({ id }: { id: string }) {
                 tab === item ? "border-brand-600 text-brand-700" : "border-transparent text-gray-500 hover:text-gray-800",
               )}
             >
-              {item === "deliveries" ? "Deliveries" : "Payments"}
+              {tabs[item]}
             </button>
           ))}
         </div>
         {tab === "deliveries" ? (
-          <Deliveries id={id} onPay={(delivery) => setDialog({ type: "payDelivery", delivery })} />
+          <Deliveries id={id} supplierName={supplier.name} onPay={(delivery) => setDialog({ type: "payDelivery", delivery })} onPaid={setNotice} />
+        ) : tab === "sold" ? (
+          <SoldItems id={id} supplierName={supplier.name} onPaid={setNotice} />
         ) : (
           <Payments id={id} onRemove={(payment) => setDialog({ type: "remove", payment })} />
         )}
@@ -303,41 +309,72 @@ function Details({ supplier }: { supplier: SupplierWithMoney }) {
   );
 }
 
-function Deliveries({ id, onPay }: { id: string; onPay: (delivery: SupplierDelivery) => void }) {
+const deliveryFilters = { all: "All", owe: "Not paid", paid: "Paid" };
+const noDeliveries = {
+  all: "No stock was received from this supplier yet. Choose it when you add stock to a product.",
+  owe: "Every delivery is paid.",
+  paid: "No delivery is paid in full yet.",
+};
+
+function Deliveries({
+  id,
+  supplierName,
+  onPay,
+  onPaid,
+}: {
+  id: string;
+  supplierName: string;
+  onPay: (delivery: SupplierDelivery) => void;
+  onPaid: (message: string) => void;
+}) {
   const { page, limit, setPage, setLimit } = usePageParams({ prefix: "deliveries", defaultLimit: 20 });
-  const { data, isLoading, error } = useListSupplierDeliveriesQuery({ id, page, limit });
+  const [filter, setFilter] = useState<PaidFilter>("all");
+  const { data, isLoading, error } = useListSupplierDeliveriesQuery({ id, page, limit, filter });
   useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
+  const selection = usePaySelection(result?.items ?? []);
   if (isLoading) return <Loader2 className="mx-auto my-10 size-5 animate-spin text-brand-600" aria-label="Loading" />;
   if (!result) return <p className="px-4 py-8 text-center text-sm text-red-600">{getErrorMessage(error)}</p>;
-  if (!result.items.length)
-    return <p className="px-4 py-8 text-center text-sm text-gray-500">No stock was received from this supplier yet. Choose it when you add stock to a product.</p>;
   return (
     <>
+      <PayToolbar
+        selection={selection}
+        filter={filter}
+        filters={deliveryFilters}
+        onFilter={(value) => {
+          setFilter(value);
+          setPage(1);
+        }}
+      />
+      {!result.items.length && <p className="px-4 py-8 text-center text-sm text-gray-500">{noDeliveries[filter]}</p>}
       <ul className="divide-y divide-gray-100">
         {result.items.map((delivery) => (
-          <li key={delivery.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm">
-            <div className="min-w-0">
-              <Link href={`/inventory/${delivery.variation.id}`} className="font-medium text-gray-900 hover:text-brand-700 hover:underline">
-                {delivery.product.name}
-                {delivery.variation.name && ` · ${delivery.variation.name}`}
-              </Link>
-              <p className="text-xs text-gray-500">
-                {formatDay(delivery.receivedDate)} · {delivery.quantity} × {formatPrice(delivery.unitCost)} = {formatPrice(delivery.total)}
-                {delivery.payByDate && delivery.left > 0 && ` · pay by ${formatDay(delivery.payByDate)}`}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <PaymentBadge payment={delivery} />
-              {delivery.left > 0 && (
-                <Button type="button" variant="secondary" className="h-9! px-3!" onClick={() => onPay(delivery)}>
-                  Pay
-                </Button>
-              )}
+          <li key={delivery.id} className={clsx("flex items-center gap-3 px-4 py-3 text-sm", selection.has(delivery.id) && "bg-brand-50/60")}>
+            <PayCheckbox selection={selection} row={delivery} label={delivery.product.name} />
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="min-w-0">
+                <Link href={`/inventory/${delivery.variation.id}`} className="font-medium text-gray-900 hover:text-brand-700 hover:underline">
+                  {delivery.product.name}
+                  {delivery.variation.name && ` · ${delivery.variation.name}`}
+                </Link>
+                <p className="text-xs text-gray-500">
+                  {formatDay(delivery.receivedDate)} · {delivery.quantity} × {formatPrice(delivery.unitCost)} = {formatPrice(delivery.total)}
+                  {delivery.payByDate && delivery.left > 0 && ` · pay by ${formatDay(delivery.payByDate)}`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <PaymentBadge payment={delivery} />
+                {delivery.left > 0 && (
+                  <Button type="button" variant="secondary" className="h-9! px-3!" onClick={() => onPay(delivery)}>
+                    Pay
+                  </Button>
+                )}
+              </div>
             </div>
           </li>
         ))}
       </ul>
+      <PayBar selection={selection} supplierId={id} supplierName={supplierName} payFor="deliveries" onPaid={onPaid} />
       <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
     </>
   );

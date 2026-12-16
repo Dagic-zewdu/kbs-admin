@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { BarcodeField } from "@/components/barcode/barcode-field";
 import { BrandSelect } from "@/components/brands/brand-select";
-import { CategorySelect } from "@/components/categories/category-select";
+import { CategoriesSelect } from "@/components/categories/categories-select";
 import { emptyBatch, toReceiveBatch } from "@/components/inventory/batch-fields";
 import { deliveryPaymentProblem, deliveryTotal, emptyDeliveryPayment } from "@/components/suppliers/delivery-payment-fields";
 import { Alert } from "@/components/ui/alert";
@@ -45,7 +45,7 @@ import { emptyVariation, VariationEditor, type VariationRow } from "./variation-
 const toForm = (product?: Product) => ({
   name: product?.name ?? "",
   brand: (product?.brand ?? null) as Brand | null,
-  category: (product?.category ?? null) as Category | null,
+  categories: (product?.categories ?? []) as Category[],
   countryOfOrigin: product?.countryOfOrigin ?? "",
   efdaNumber: product?.efdaNumber ?? "",
   shortDescription: product?.shortDescription ?? "",
@@ -100,8 +100,10 @@ const showStepInAddress = (id: StepId) => {
 };
 
 /** Rows kept from an earlier visit get fresh keys, so they never clash with new rows */
-const rekey = (form: FormState): FormState => ({
+const rekey = ({ category, ...form }: FormState & { category?: Category | null }): FormState => ({
   ...form,
+  // Kept when a product had only one category
+  categories: form.categories ?? (category ? [category] : []),
   // Kept before suppliers existed: the new stock gets an empty supplier and payment
   variations: form.variations.map((row, index) => {
     const newBatch = { ...emptyBatch, ...row.newBatch, payment: { ...emptyDeliveryPayment, ...row.newBatch?.payment } };
@@ -129,7 +131,7 @@ const neededToSell = ["brand", "category", "barcode", "cost", "price"];
 const missingNow = (form: FormState) => {
   const missing: string[] = [];
   if (!form.brand) missing.push("brand");
-  if (!form.category) missing.push("category");
+  if (!form.categories.length) missing.push("category");
   if (!form.photos.length) missing.push("photo");
   if (form.variations.some((row) => !row.barcode.trim())) missing.push("barcode");
   if (form.variations.some((row) => row.costPrice.trim() === "")) missing.push("cost");
@@ -286,7 +288,7 @@ function ProductFormSteps({ product, barcode = "", name = "", storageKey }: { pr
     setIsDirty(true);
     setNotice("");
   };
-  const expiryRequired = form.category?.expiryRequired ?? true;
+  const expiryRequired = !form.categories.length || form.categories.some((category) => category.expiryRequired);
 
   /** What is wrong before anything is sent, and the step to fix it */
   const findProblem = (): { step: StepId; message: string } | null => {
@@ -330,7 +332,7 @@ function ProductFormSteps({ product, barcode = "", name = "", storageKey }: { pr
     const body = {
       name: form.name,
       brandId: form.brand?.id ?? null,
-      categoryId: form.category?.id ?? null,
+      categoryIds: form.categories.map((category) => category.id),
       countryOfOrigin: form.countryOfOrigin,
       efdaNumber: form.efdaNumber,
       shortDescription: form.shortDescription,
@@ -420,12 +422,12 @@ function ProductFormSteps({ product, barcode = "", name = "", storageKey }: { pr
     change({ brand, countryOfOrigin: isFromBrand ? (brand?.country ?? "") : form.countryOfOrigin });
   };
 
-  // The category suggests the routine step, unless staff chose one
-  const chooseCategory = (category: Category | null) =>
+  // The categories suggest the routine step, unless staff chose one. Extra fields of a removed category are dropped on saving.
+  const chooseCategories = (categories: Category[]) =>
     change({
-      category,
-      attributes: {},
-      advisor: { ...form.advisor, routineStep: form.advisor.routineStep ?? category?.defaultRoutineStep ?? null },
+      categories,
+      ...(categories.length ? {} : { attributes: {} }),
+      advisor: { ...form.advisor, routineStep: form.advisor.routineStep ?? categories.find((category) => category.defaultRoutineStep)?.defaultRoutineStep ?? null },
     });
 
   const missing = missingNow(form);
@@ -481,14 +483,14 @@ function ProductFormSteps({ product, barcode = "", name = "", storageKey }: { pr
           <Input label="Product name" isRequired placeholder="Low pH Good Morning Gel Cleanser" maxLength={200} {...field("name")} />
           <div className="grid gap-4 md:grid-cols-2">
             <BrandSelect label="Brand" isRequired value={form.brand} onChange={chooseBrand} />
-            <CategorySelect label="Category" isRequired value={form.category} onChange={chooseCategory} />
+            <CategoriesSelect value={form.categories} onChange={chooseCategories} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <Input label="Country of origin (from the brand)" placeholder="South Korea" maxLength={100} {...field("countryOfOrigin")} />
             <Input label="EFDA number (optional)" maxLength={100} {...field("efdaNumber")} />
           </div>
-          {form.category && (
-            <ExtraFields categoryId={form.category.id} values={form.attributes} onChange={(attributes) => change({ attributes })} />
+          {form.categories.length > 0 && (
+            <ExtraFields categoryIds={form.categories.map((category) => category.id)} values={form.attributes} onChange={(attributes) => change({ attributes })} />
           )}
         </Section>
 
@@ -565,7 +567,7 @@ function ProductFormSteps({ product, barcode = "", name = "", storageKey }: { pr
             {[
               ["Name", form.name],
               ["Brand", form.brand?.name],
-              ["Category", form.category?.path.join(" › ")],
+              [form.categories.length > 1 ? "Categories" : "Category", form.categories.map((category) => category.path.join(" › ")).join(", ")],
               ["Photos", form.photos.length ? `${form.photos.length}` : ""],
               ["Advisor details", `${product?.advisorCompleteness.percent ?? 0}% when last saved`],
             ].map(([label, value]) => (
@@ -694,18 +696,18 @@ function DeleteDialog(props: {
   );
 }
 
-/** Fields that depend on the category, e.g. SPF for sunscreens */
+/** Fields that depend on the categories, e.g. SPF for sunscreens */
 function ExtraFields({
-  categoryId,
+  categoryIds,
   values,
   onChange,
 }: {
-  categoryId: string;
+  categoryIds: string[];
   values: Record<string, AttributeValue>;
   onChange: (values: Record<string, AttributeValue>) => void;
 }) {
-  const { data } = useListCategoryFieldsQuery(categoryId);
-  const fields = data?.data ?? [];
+  const { data } = useListCategoryFieldsQuery(categoryIds);
+  const fields = data ?? [];
   if (!fields.length) return null;
 
   const set = (key: string, value: AttributeValue | "") => {

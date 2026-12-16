@@ -14,6 +14,9 @@ interface CategorySelectProps {
   value: Category | null;
   onChange: (category: Category | null, isNew?: boolean) => void;
   error?: string;
+  placeholder?: string;
+  /** Marked as chosen in the list (a product with several categories) */
+  chosenIds?: string[];
 }
 
 const useCategoryOptions = (query: string, isOpen: boolean) => {
@@ -28,11 +31,11 @@ const useCategoryOptions = (query: string, isOpen: boolean) => {
 };
 
 /** Select a shared category or create it for everyone */
-export function CategorySelect(props: CategorySelectProps) {
+export function CategorySelect({ placeholder = "Type to find or create a category", chosenIds = [], ...props }: CategorySelectProps) {
   return (
     <CreateSelect
       {...props}
-      placeholder="Type to find or create a category"
+      placeholder={placeholder}
       clearLabel="Clear category"
       useOptions={useCategoryOptions}
       getText={categoryPath}
@@ -40,6 +43,7 @@ export function CategorySelect(props: CategorySelectProps) {
         <>
           {category.path.length > 1 && <span className="text-gray-400">{category.path.slice(0, -1).join(" › ")} › </span>}
           <span className="font-medium text-gray-900">{category.name}</span>
+          {chosenIds.includes(category.id) && <span className="ml-2 text-xs text-gray-500">Chosen</span>}
         </>
       )}
       createAnywayLabel={(name) => `Create “${name}” somewhere else`}

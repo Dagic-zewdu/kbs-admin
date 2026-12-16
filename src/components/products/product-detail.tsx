@@ -107,7 +107,7 @@ const variationName = (variation: ProductVariation) =>
 export function ProductDetail({ product }: { product: Product }) {
   const options = useGetAdvisorOptionsQuery().data?.data;
   const settings = useGetSettingsQuery().data?.data;
-  const fields = useListCategoryFieldsQuery(product.category?.id ?? "", { skip: !product.category }).data?.data ?? [];
+  const fields = useListCategoryFieldsQuery(product.categories.map((category) => category.id), { skip: !product.categories.length }).data ?? [];
   const [shown, setShown] = useState(0);
   const [isLarge, setIsLarge] = useState(false);
   const photo = product.photos[shown] ?? product.photos[0];
@@ -191,7 +191,7 @@ export function ProductDetail({ product }: { product: Product }) {
           <dl className={grid}>
             <Item label="Product name" value={product.name} wide />
             <Item label="Brand" value={product.brand?.name} />
-            <Item label="Category" value={product.category?.path.join(" › ")} />
+            <Item label={product.categories.length > 1 ? "Categories" : "Category"} value={product.categories.map((category) => category.path.join(" › ")).join(", ")} />
             <Item label="Country of origin" value={product.countryOfOrigin} />
             <Item label="EFDA number" value={product.efdaNumber} />
             {fields.map((field) => (

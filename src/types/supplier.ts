@@ -58,6 +58,34 @@ export interface SupplierDelivery extends DeliveryMoney {
   receivedDate: string;
 }
 
+/** The sold units of one delivery, at the supplier's price, and what we still owe for them */
+export interface SupplierSoldItem {
+  /** The delivery the units came from */
+  id: string;
+  product: { id: string; name: string };
+  variation: { id: string; name: string; sku: string };
+  receivedDate: string;
+  quantityReceived: number;
+  quantitySold: number;
+  unitCost: number | null;
+  lastSoldAt: string;
+  total: number;
+  paid: number;
+  left: number;
+  status: PaymentStatus;
+}
+
+export interface PaySelectedInput {
+  /** sold: only what is owed for the sold units of the deliveries */
+  payFor: "deliveries" | "sold";
+  deliveryIds: string[];
+  /** What the user saw: when it changed meanwhile nothing is paid */
+  expectedTotal: number;
+  paidOn: string | null;
+  methodId?: string;
+  note: string | null;
+}
+
 export interface SupplierPayment {
   id: string;
   amount: number;

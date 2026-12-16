@@ -14,7 +14,9 @@ export interface ProductSummary {
   slug: string;
   status: ProductStatus;
   brand: { id: string; name: string } | null;
+  /** The main one: the first of categories */
   category: { id: string; path: string[] } | null;
+  categories: { id: string; path: string[] }[];
   mainPhotoUrl: string | null;
   variationType: VariationType;
   variationsCount: number;
@@ -59,9 +61,10 @@ export interface ProductPhoto {
   original?: { fileId: string; url: string; size?: number } | null;
 }
 
-export interface Product extends Omit<ProductSummary, "brand" | "category"> {
+export interface Product extends Omit<ProductSummary, "brand" | "category" | "categories"> {
   brand: Brand | null;
   category: Category | null;
+  categories: Category[];
   countryOfOrigin: string | null;
   efdaNumber: string | null;
   shortDescription: string | null;
@@ -92,7 +95,8 @@ export interface CategoryField {
 export interface SaveProductRequest {
   name: string;
   brandId: string | null;
-  categoryId: string | null;
+  /** In order, the main one first */
+  categoryIds: string[];
   countryOfOrigin: string;
   efdaNumber: string;
   shortDescription: string;
