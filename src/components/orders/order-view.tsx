@@ -271,9 +271,11 @@ export function OrderView({ id }: { id: string }) {
             {order.lines.map((line) => {
               const isAllIn = line.receivedQuantity >= line.quantity;
               const min = Math.max(1, line.receivedQuantity);
+              // The supplier's price stands in when we never typed ours
+              const onlySupplierPrice = line.unitPrice === 0 && line.supplierPrice !== null;
               return (
                 <li key={line.id} className={clsx("flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3", chosen.has(line.id) && "bg-brand-50/50")}>
-                  <div className="flex min-w-0 flex-1 basis-72 items-center gap-3">
+                  <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
                     {canTick && (
                       <label className="flex size-6 shrink-0 cursor-pointer items-center justify-center">
                         <input
@@ -328,19 +330,24 @@ export function OrderView({ id }: { id: string }) {
                     <p className="text-gray-600">
                       {line.unitPrice > 0 ? (
                         `${line.quantity} × ${formatMoney(line.unitPrice, line.currency)}`
+                      ) : line.supplierPrice !== null ? (
+                        `${line.quantity} × ${formatMoney(line.supplierPrice, line.currency)}`
                       ) : (
                         <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">No price yet</span>
                       )}
                     </p>
-                    <p className="font-semibold text-gray-900">{formatMoney(line.total, line.currency)}</p>
+                    <p className="font-semibold text-gray-900">{formatMoney(onlySupplierPrice ? line.quantity * (line.supplierPrice ?? 0) : line.total, line.currency)}</p>
                     {line.currency === "USD" && (
                       <p className="text-xs text-gray-500">
-                        = {formatMoney(line.totalEtb)} · {line.rateName ?? "typed rate"} {line.rate}
+                        = {formatMoney(onlySupplierPrice ? line.quantity * (line.supplierPrice ?? 0) * (line.rate ?? 1) : line.totalEtb)} · {line.rateName ?? "typed rate"} {line.rate}
                       </p>
                     )}
                     {line.supplierPrice !== null && (
+                      <p className="text-xs text-gray-600">{onlySupplierPrice ? "Supplier's price" : `Supplier: ${formatMoney(line.supplierPrice, line.currency)} each`}</p>
+                    )}
+                    {line.totalSupplierProfitEtb !== null && (
                       <p className="text-xs text-gray-600">
-                        Supplier: {formatMoney(line.supplierPrice, line.currency)} each{line.totalSupplierProfitEtb !== null && <> · profit <ProfitText value={line.totalSupplierProfitEtb} /></>}
+                        Profit <ProfitText value={line.totalSupplierProfitEtb} />
                       </p>
                     )}
                     {line.hostessPrice > 0 ? (
