@@ -377,7 +377,7 @@ function Deliveries({
         ))}
       </ul>
       <PayBar selection={selection} supplierId={id} supplierName={supplierName} payFor="deliveries" onPaid={onPaid} />
-      <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />
+      {result.total > 0 && <Pagination page={result.page} totalPages={result.totalPages} total={result.total} limit={result.limit} onPageChange={setPage} onLimitChange={setLimit} />}
     </>
   );
 }
