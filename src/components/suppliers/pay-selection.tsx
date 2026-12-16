@@ -58,27 +58,29 @@ export function PayCheckbox({ selection, row, label }: { selection: Selection; r
 
 export type PaidFilter = "all" | "owe" | "paid";
 
-/** Select all, and which rows to show */
-export function PayToolbar({ selection, filter, filters, onFilter }: { selection: Selection; filter: PaidFilter; filters: Record<PaidFilter, string>; onFilter: (filter: PaidFilter) => void }) {
+/** Select all and, with a filter, which rows to show */
+export function PayToolbar({ selection, filter }: { selection: Selection; filter?: { value: PaidFilter; labels: Record<PaidFilter, string>; onChange: (value: PaidFilter) => void } }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3">
       <label className={clsx("flex min-h-9 items-center gap-3 text-sm text-gray-700", !selection.hasPayable && "invisible")}>
         <input type="checkbox" checked={selection.allSelected} onChange={selection.toggleAll} disabled={!selection.hasPayable} className={checkboxClasses} />
         Select all on this page
       </label>
-      <div role="group" aria-label="Show" className="flex gap-1">
-        {(Object.keys(filters) as PaidFilter[]).map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={filter === item}
-            onClick={() => onFilter(item)}
-            className={clsx("min-h-9 rounded-lg px-3 text-sm font-medium", filter === item ? "bg-brand-50 text-brand-700" : "text-gray-500 hover:bg-gray-50")}
-          >
-            {filters[item]}
-          </button>
-        ))}
-      </div>
+      {filter && (
+        <div role="group" aria-label="Show" className="flex gap-1">
+          {(Object.keys(filter.labels) as PaidFilter[]).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={filter.value === item}
+              onClick={() => filter.onChange(item)}
+              className={clsx("min-h-9 rounded-lg px-3 text-sm font-medium", filter.value === item ? "bg-brand-50 text-brand-700" : "text-gray-500 hover:bg-gray-50")}
+            >
+              {filter.labels[item]}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

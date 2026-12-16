@@ -3,27 +3,18 @@
 import clsx from "clsx";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { Pagination } from "@/components/ui/pagination";
 import { useKeepPageInRange, usePageParams } from "@/hooks/use-page-params";
 import { getErrorMessage } from "@/lib/api-error";
 import { formatDateTime, formatDay, formatPrice } from "@/lib/labels";
 import { useListSupplierSoldItemsQuery } from "@/store/api/suppliers.api";
-import { PayBar, PayCheckbox, PayToolbar, usePaySelection, type PaidFilter } from "./pay-selection";
+import { PayBar, PayCheckbox, PayToolbar, usePaySelection } from "./pay-selection";
 import { PaymentBadge } from "./payment-badge";
 
-const filters = { all: "All", owe: "We owe", paid: "Paid" };
-const empty = {
-  all: "Nothing from this supplier was sold yet.",
-  owe: "We owe nothing for sold items.",
-  paid: "No sold items are paid yet.",
-};
-
-/** What was sold from this supplier and what we still owe for it, per delivery */
+/** Products already sold that we still owe this supplier for, per delivery. Once paid they leave this list (see Payments). */
 export function SoldItems({ id, supplierName, onPaid }: { id: string; supplierName: string; onPaid: (message: string) => void }) {
   const { page, limit, setPage, setLimit } = usePageParams({ prefix: "sold", defaultLimit: 20 });
-  const [filter, setFilter] = useState<PaidFilter>("all");
-  const { data, isLoading, error } = useListSupplierSoldItemsQuery({ id, page, limit, filter });
+  const { data, isLoading, error } = useListSupplierSoldItemsQuery({ id, page, limit, filter: "owe" });
   useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
   const selection = usePaySelection(result?.items ?? []);
@@ -32,28 +23,17 @@ export function SoldItems({ id, supplierName, onPaid }: { id: string; supplierNa
 
   return (
     <>
-      <dl className="grid grid-cols-3 gap-3 border-b border-gray-100 px-4 py-3 text-sm">
-        {[
-          { label: "Sold, at cost", value: result.summary.total },
-          { label: "Paid for sold", value: result.summary.paid },
-          { label: "We owe for sold", value: result.summary.owed, isOwed: result.summary.owed > 0 },
-        ].map((item) => (
-          <div key={item.label}>
-            <dt className="text-xs text-gray-500">{item.label}</dt>
-            <dd className={clsx("font-semibold", item.isOwed ? "text-amber-800" : "text-gray-900")}>{formatPrice(item.value)}</dd>
-          </div>
-        ))}
-      </dl>
-      <PayToolbar
-        selection={selection}
-        filter={filter}
-        filters={filters}
-        onFilter={(value) => {
-          setFilter(value);
-          setPage(1);
-        }}
-      />
-      {!result.items.length && <p className="px-4 py-8 text-center text-sm text-gray-500">{empty[filter]}</p>}
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-gray-100 px-4 py-3 text-sm">
+        <p className="text-gray-600">Sold products we haven&apos;t paid the supplier for yet.</p>
+        <p className="text-gray-600">
+          We owe for sold <strong className={clsx("font-semibold", result.summary.owed > 0 ? "text-amber-800" : "text-gray-900")}>{formatPrice(result.summary.owed)}</strong>
+        </p>
+      </div>
+      {result.items.length ? (
+        <PayToolbar selection={selection} />
+      ) : (
+        <p className="px-4 py-8 text-center text-sm text-gray-500">We owe nothing for sold products.</p>
+      )}
       <ul className="divide-y divide-gray-100">
         {result.items.map((item) => {
           const name = [item.product.name, item.variation.name].filter(Boolean).join(" · ");
