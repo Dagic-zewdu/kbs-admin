@@ -60,6 +60,9 @@ function SaleForm({ userId }: { userId: string }) {
   const [localError, setLocalError] = useState("");
   const [isClearing, setIsClearing] = useState(false);
   const [create, createState] = useCreateSaleMutation();
+  /** Saved: the form is shut while the next page opens, so a second press can't make the sale twice */
+  const [isSaved, setIsSaved] = useState(false);
+  const isSending = useRef(false);
 
   useEffect(() => {
     saleDraftStore.write(userId, draft);
@@ -192,13 +195,17 @@ function SaleForm({ userId }: { userId: string }) {
           }
         : null,
     };
+    if (isSending.current) return;
+    isSending.current = true;
     const result = await create(input);
     if (result.data) {
+      setIsSaved(true);
       saleDraftStore.clear(userId);
       // The company prints receipts: open it and print by itself
       router.push(autoPrint ? `/sales/${result.data.data.id}/receipt?print=1` : `/sales/${result.data.data.id}?new=1`);
       return;
     }
+    isSending.current = false;
     // Someone else sold or ended the discounted units meanwhile: the line follows what is left, and the total with it
     const refused = result.error && "data" in result.error ? (result.error.data as { code?: string; error?: { variationId?: string; available?: number } } | undefined) : undefined;
     if (refused?.code === "NOT_ON_DISCOUNT") {
@@ -226,7 +233,7 @@ function SaleForm({ userId }: { userId: string }) {
         description="Scan products into the sale. Stock goes down when you complete it."
         backHref="/sales"
         actions={
-          draft.lines.length > 0 || draft.customerName ? (
+          !isSaved && (draft.lines.length > 0 || draft.customerName) ? (
             <Button type="button" variant="ghost" onClick={() => setIsClearing(true)}>
               <X className="size-4" aria-hidden /> Clear
             </Button>
@@ -234,7 +241,7 @@ function SaleForm({ userId }: { userId: string }) {
         }
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
+      <div inert={isSaved} className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
         <div className="space-y-5">
           <Scanner onAdd={addToCart} onAddMany={addLines} />
           <Cart
@@ -324,8 +331,8 @@ function SaleForm({ userId }: { userId: string }) {
             </dl>
 
             {(localError || createState.error) && <Alert>{localError || getErrorMessage(createState.error)}</Alert>}
-            <Button type="button" className="w-full" onClick={complete} isLoading={createState.isLoading} disabled={!draft.lines.length}>
-              {autoPrint ? <Printer className="size-4" aria-hidden /> : <ShoppingBag className="size-4" aria-hidden />} {autoPrint ? "Complete sale and print" : "Complete sale"}
+            <Button type="button" className="w-full" onClick={complete} isLoading={createState.isLoading || isSaved} disabled={!draft.lines.length}>
+              {autoPrint ? <Printer className="size-4" aria-hidden /> : <ShoppingBag className="size-4" aria-hidden />} {isSaved ? "Saved, opening it…" : autoPrint ? "Complete sale and print" : "Complete sale"}
             </Button>
           </section>
         </div>

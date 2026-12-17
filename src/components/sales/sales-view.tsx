@@ -23,10 +23,10 @@ const daysAgo = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "
 
 type Period = "today" | "week" | "month" | "all" | "custom";
 const periods: { value: Period; label: string }[] = [
-  { value: "all", label: "All" },
   { value: "today", label: "Today" },
   { value: "week", label: "7 days" },
   { value: "month", label: "30 days" },
+  { value: "all", label: "All" },
   { value: "custom", label: "Dates" },
 ];
 
@@ -61,7 +61,7 @@ const canRevert = (sale: SaleListItem) =>
 /** Every sale, newest first, with what was sold, paid and earned */
 export function SalesView() {
   const [searchText, setSearchText] = useState("");
-  const [period, setPeriod] = useState<Period>("all");
+  const [period, setPeriod] = useState<Period>("today");
   const [range, setRange] = useState({ from: daysAgo(7), to: today() });
   const [channel, setChannel] = useState("");
   const [reverting, setReverting] = useState<string | null>(null);
@@ -162,7 +162,7 @@ export function SalesView() {
               type="date"
               value={range.from}
               max={range.to}
-              onChange={(event) => setRange({ ...range, from: event.target.value })}
+              onChange={(event) => event.target.value && (setRange({ ...range, from: event.target.value }), reset())}
               aria-label="From"
               className={selectClasses}
             />
@@ -172,7 +172,7 @@ export function SalesView() {
               value={range.to}
               min={range.from}
               max={today()}
-              onChange={(event) => setRange({ ...range, to: event.target.value })}
+              onChange={(event) => event.target.value && (setRange({ ...range, to: event.target.value }), reset())}
               aria-label="To"
               className={selectClasses}
             />
@@ -241,9 +241,23 @@ export function SalesView() {
         {result && result.items.length === 0 && (
           <div className="flex flex-col items-center px-4 py-14 text-center">
             <ShoppingBag className="size-8 text-brand-300" aria-hidden />
-            <p className="mt-3 text-sm font-medium text-gray-800">No sales here</p>
+            <p className="mt-3 text-sm font-medium text-gray-800">{search ? "No sale found in these dates" : period === "today" ? "No sales today" : "No sales here"}</p>
             <p className="mt-1 max-w-sm text-sm text-gray-500">Change the dates or filters, or make a sale.</p>
-            <div className="mt-5">{newSale}</div>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {period !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPeriod("all");
+                    reset();
+                  }}
+                  className="h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:h-10"
+                >
+                  Look in all dates
+                </button>
+              )}
+              {newSale}
+            </div>
           </div>
         )}
         {result && result.items.length > 0 && (
