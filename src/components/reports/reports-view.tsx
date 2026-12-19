@@ -7,13 +7,17 @@ import { formatDayRange, todayInShop } from "@/lib/labels";
 import { ExpensesTab } from "./expenses-tab";
 import { HealthTab } from "./health-tab";
 import { LoansTab } from "./loans-tab";
+import { MoneyOwedTab } from "./money-owed-tab";
 import { ProductsTab } from "./products-tab";
+import { SalesTab } from "./sales-tab";
 
 const tabs = [
   { value: "health", label: "Business health" },
   { value: "expenses", label: "Expenses" },
   { value: "loans", label: "Loans" },
   { value: "products", label: "Products" },
+  { value: "sales", label: "Sales" },
+  { value: "money", label: "Money owed" },
 ] as const;
 type Tab = (typeof tabs)[number]["value"];
 
@@ -71,7 +75,7 @@ export function ReportsView() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PageHeader title="Reports" titleNote={formatDayRange(range.from, range.to)} description="Is the business making money, and why. Each number is compared with the period before." />
+      <PageHeader title="Reports" titleNote={tab === "money" ? `now, ${formatDayRange(todayInShop(), todayInShop())}` : formatDayRange(range.from, range.to)} description="Is the business making money, and why. Each number is compared with the period before." />
 
       <div className="space-y-3">
         <div role="tablist" aria-label="Reports" className="scrollbar-none -mx-4 flex gap-1 overflow-x-auto border-b border-gray-200 px-4 sm:mx-0 sm:px-0">
@@ -91,7 +95,7 @@ export function ReportsView() {
             </button>
           ))}
         </div>
-        <div className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        <div className={clsx("scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0", tab === "money" && "hidden")}>
           {periods.map((item) => (
             <button
               key={item.value}
@@ -104,7 +108,7 @@ export function ReportsView() {
             </button>
           ))}
         </div>
-        {period === "custom" && (
+        {period === "custom" && tab !== "money" && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <input type="date" value={range.from} max={range.to} onChange={(event) => event.target.value && setParams({ from: event.target.value })} aria-label="From" className={dateClasses} />
             <span className="text-gray-500">to</span>
@@ -117,6 +121,8 @@ export function ReportsView() {
       {tab === "expenses" && <ExpensesTab range={range} />}
       {tab === "loans" && <LoansTab range={range} />}
       {tab === "products" && <ProductsTab range={range} />}
+      {tab === "sales" && <SalesTab range={range} />}
+      {tab === "money" && <MoneyOwedTab />}
     </div>
   );
 }

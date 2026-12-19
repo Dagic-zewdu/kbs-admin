@@ -107,3 +107,49 @@ export interface ProductsReport {
   runningOut: ProductReportRow[];
   idle: { summary: { all: IdleSum; d30: IdleSum; d60: IdleSum; d90: IdleSum; never: IdleSum }; items: ProductReportRow[] };
 }
+
+export interface SalesTotals extends ReportPeriod {
+  count: number;
+  total: number;
+  profit: number;
+  units: number;
+  average: number;
+  unitsPerSale: number;
+  perDay: number;
+  fromLive: number;
+  liveTotal: number;
+  delivered: number;
+}
+
+export interface SalesReport {
+  current: ReportPeriod;
+  previous: ReportPeriod;
+  totals: SalesTotals;
+  previousTotals: SalesTotals;
+  channels: { channelId: string; name: string; kind: string; count: number; total: number; profit: number; fromLive: number; previous: number; change: number | null }[];
+  weekdays: { day: string; count: number; total: number }[];
+  hours: { hour: number; count: number; total: number }[];
+  returns: { count: number; units: number; total: number; damagedUnits: number; damagedCost: number; byReason: { reason: string; count: number; total: number }[] };
+  cancels: { count: number; value: number; deliveryLost: number; reasons: { reason: string; count: number }[] };
+  discounts: { total: number; onProducts: number; agreed: number; sales: number; share: number | null };
+}
+
+export interface MoneyOwedReport {
+  today: string;
+  customers: {
+    total: number;
+    count: number;
+    upTo7: number;
+    upTo30: number;
+    over30: number;
+    oldest: { id: string; number: number; customerName: string | null; customerPhone: string | null; left: number; total: number; soldOn: string; days: number }[];
+  };
+  refunds: { total: number; count: number };
+  suppliers: { owed: number; overdue: number; items: { id: string; name: string; owed: number; overdue: number; payBy: string | null }[] };
+  lenders: { owed: number; items: { id: string; name: string; owed: number }[] };
+  deliverers: { cashHeld: number; feesOwed: number; items: { id: string; name: string; cashHeld: number; feesOwed: number }[] };
+  stock: { cost: number; sell: number; units: number };
+  comingIn: number;
+  goingOut: number;
+  balance: number;
+}
