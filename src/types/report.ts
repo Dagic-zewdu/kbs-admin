@@ -153,3 +153,49 @@ export interface MoneyOwedReport {
   goingOut: number;
   balance: number;
 }
+
+export interface SuppliersReport {
+  current: ReportPeriod;
+  totals: { receivedCost: number; paid: number; owed: number; overdue: number; revenue: number; profit: number };
+  suppliers: {
+    id: string;
+    name: string;
+    receivedUnits: number;
+    receivedCost: number;
+    paid: number;
+    owed: number;
+    overdue: number;
+    soldUnits: number;
+    revenue: number;
+    profit: number;
+    margin: number | null;
+    allReceived: number;
+    allSold: number;
+    soldShare: number | null;
+    stockUnits: number;
+    stockValue: number;
+  }[];
+}
+
+export interface GroupReport {
+  id: string | null;
+  name: string | null;
+  parent: string | null;
+  units: number;
+  revenue: number;
+  profit: number;
+  previousRevenue: number;
+  previousProfit: number;
+  stockUnits: number;
+  stockValue: number;
+  margin: number | null;
+  share: number | null;
+  change: number | null;
+}
+
+export interface CategoriesReport {
+  current: ReportPeriod;
+  previous: ReportPeriod;
+  categories: GroupReport[];
+  brands: GroupReport[];
+}

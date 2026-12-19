@@ -10,6 +10,9 @@ import { LoansTab } from "./loans-tab";
 import { MoneyOwedTab } from "./money-owed-tab";
 import { ProductsTab } from "./products-tab";
 import { SalesTab } from "./sales-tab";
+import { SuppliersTab } from "./suppliers-tab";
+import { CategoriesTab } from "./categories-tab";
+import { DownloadReport } from "./download-report";
 
 const tabs = [
   { value: "health", label: "Business health" },
@@ -18,6 +21,8 @@ const tabs = [
   { value: "products", label: "Products" },
   { value: "sales", label: "Sales" },
   { value: "money", label: "Money owed" },
+  { value: "suppliers", label: "Suppliers" },
+  { value: "categories", label: "Categories and brands" },
 ] as const;
 type Tab = (typeof tabs)[number]["value"];
 
@@ -75,7 +80,12 @@ export function ReportsView() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PageHeader title="Reports" titleNote={tab === "money" ? `now, ${formatDayRange(todayInShop(), todayInShop())}` : formatDayRange(range.from, range.to)} description="Is the business making money, and why. Each number is compared with the period before." />
+      <PageHeader
+        title="Reports"
+        titleNote={tab === "money" ? `now, ${formatDayRange(todayInShop(), todayInShop())}` : formatDayRange(range.from, range.to)}
+        description="Is the business making money, and why. Each number is compared with the period before."
+        actions={<DownloadReport tab={tab} tabLabel={tabs.find((item) => item.value === tab)!.label} range={range} />}
+      />
 
       <div className="space-y-3">
         <div role="tablist" aria-label="Reports" className="scrollbar-none -mx-4 flex gap-1 overflow-x-auto border-b border-gray-200 px-4 sm:mx-0 sm:px-0">
@@ -123,6 +133,8 @@ export function ReportsView() {
       {tab === "products" && <ProductsTab range={range} />}
       {tab === "sales" && <SalesTab range={range} />}
       {tab === "money" && <MoneyOwedTab />}
+      {tab === "suppliers" && <SuppliersTab range={range} />}
+      {tab === "categories" && <CategoriesTab range={range} />}
     </div>
   );
 }
