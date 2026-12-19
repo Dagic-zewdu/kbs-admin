@@ -38,5 +38,15 @@ export const nowLocalInput = () => {
 /** A date-time field value typed in Ethiopian time, sent with its +03:00 */
 export const localInputToIso = (value: string) => (value ? `${value}:00+03:00` : null);
 
+/** "19 Dec 2026" from a YYYY-MM-DD day */
+export const formatDayShort = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** "19 Dec 2026", or "13 Dec – 19 Dec 2026", or "28 Dec 2026 – 3 Jan 2027" */
+export const formatDayRange = (from: string, to: string) => {
+  if (from === to) return formatDayShort(from);
+  const end = formatDayShort(to);
+  return from.slice(0, 4) === to.slice(0, 4) ? `${formatDayShort(from).slice(0, -5)} – ${end}` : `${formatDayShort(from)} – ${end}`;
+};
+
 /** Today's date in Ethiopia (YYYY-MM-DD), whatever the device's time zone */
 export const todayInShop = () => new Intl.DateTimeFormat("en-CA", { timeZone: SHOP_TIME_ZONE }).format(new Date());

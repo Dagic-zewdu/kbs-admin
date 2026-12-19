@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getErrorMessage } from "@/lib/api-error";
-import { formatPrice } from "@/lib/labels";
+import { formatDayRange, formatPrice } from "@/lib/labels";
 import { useListSalesQuery } from "@/store/api/sales.api";
 import { Alert } from "@/components/ui/alert";
 import { useListChannelsQuery } from "@/store/api/settings.api";
@@ -24,9 +24,9 @@ const daysAgo = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "
 type Period = "today" | "week" | "month" | "all" | "custom";
 const periods: { value: Period; label: string }[] = [
   { value: "today", label: "Today" },
+  { value: "all", label: "All" },
   { value: "week", label: "7 days" },
   { value: "month", label: "30 days" },
-  { value: "all", label: "All" },
   { value: "custom", label: "Dates" },
 ];
 
@@ -73,7 +73,7 @@ export function SalesView() {
   const { page, limit, setPage, setLimit } = usePageParams({ defaultLimit: PAGE_SIZE });
   const search = useDebouncedValue(searchText.trim());
 
-  const dates =
+  const dates: { from?: string; to?: string } =
     period === "today"
       ? { from: today(), to: today() }
       : period === "week"
@@ -95,6 +95,15 @@ export function SalesView() {
   });
   useKeepPageInRange(page, data?.data, setPage);
   const result = data?.data;
+  // The dates the numbers are for; All: from the first sale shown
+  const shownDates =
+    dates.from && dates.to
+      ? formatDayRange(dates.from, dates.to)
+      : result
+        ? result.summary.firstDay
+          ? formatDayRange(result.summary.firstDay < today() ? result.summary.firstDay : today(), today())
+          : "no sales yet"
+        : undefined;
   const reset = () => setPage(1);
 
   const newSale = (
@@ -105,7 +114,7 @@ export function SalesView() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PageHeader title="Sales" description="Every sale, what was paid, and the profit after costs and our delivery share." actions={newSale} />
+      <PageHeader title="Sales" titleNote={shownDates} description="Every sale, what was paid, and the profit after costs and our delivery share." actions={newSale} />
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
