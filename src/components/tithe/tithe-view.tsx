@@ -197,7 +197,7 @@ export function TitheView() {
   if (isLoading) return <Loader2 className="mx-auto mt-16 size-6 animate-spin text-brand-600" aria-label="Loading" />;
   if (!result) return <p className="py-16 text-center text-sm text-red-600">{getErrorMessage(error)}</p>;
 
-  const description = `${result.settings.rate}% of each day's sales profit, given to the church. A day with a loss has none. It isn't an expense.`;
+  const description = `${result.settings.rate}% of the profit of each day's paid sales, given to the church. An unpaid sale counts once it is paid. A day with a loss has none. It isn't an expense.`;
   if (!result.settings.enabled)
     return (
       <div className="space-y-5">
