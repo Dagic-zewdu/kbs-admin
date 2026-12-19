@@ -8,6 +8,8 @@ import { returnReasonLabels, type ReturnReason } from "@/types/sale";
 import { Change, Loading, money, percentText, Section, Stat } from "./report-parts";
 
 const BLUE = "#257de0";
+const salesText = (count: number) => `${count} ${count === 1 ? "sale" : "sales"}`;
+const perDayText = (value: number) => (value >= 0.1 || value === 0 ? String(value) : "<0.1");
 
 /** 24 small bars: when customers buy */
 function Hours({ hours }: { hours: { hour: number; count: number; total: number }[] }) {
@@ -19,7 +21,7 @@ function Hours({ hours }: { hours: { hour: number; count: number; total: number 
     <div>
       <div className="flex h-32 items-end gap-1" role="img" aria-label={`Sales by hour, most at ${hourText(best.hour)}`}>
         {shown.map((hour) => (
-          <div key={hour.hour} className="flex h-full flex-1 flex-col justify-end" title={`${hourText(hour.hour)}–${hourText(hour.hour + 1)}: ${hour.count} sales, ${money(hour.total)}`}>
+          <div key={hour.hour} className="flex h-full flex-1 flex-col justify-end" title={`${hourText(hour.hour)}–${hourText(hour.hour + 1)}: ${salesText(hour.count)}, ${money(hour.total)}`}>
             <div className="rounded-t-sm" style={{ height: `${hour.count ? Math.max(6, (hour.count / most) * 100) : 2}%`, background: hour.count ? BLUE : "#e5e7eb" }} />
           </div>
         ))}
@@ -31,7 +33,11 @@ function Hours({ hours }: { hours: { hour: number; count: number; total: number 
           </span>
         ))}
       </div>
-      {best.count > 0 && <p className="mt-2 text-sm text-gray-600">Busiest hour: {hourText(best.hour)}–{hourText(best.hour + 1)} ({best.count} sales).</p>}
+      {best.count > 0 && (
+        <p className="mt-2 text-sm text-gray-600">
+          Busiest hour: {hourText(best.hour)}–{hourText(best.hour + 1)} ({salesText(best.count)}).
+        </p>
+      )}
       {hours.some((hour) => hour.count && (hour.hour < 6)) && <p className="text-xs text-gray-500">Sales before 06:00 are counted but not drawn.</p>}
     </div>
   );
@@ -48,7 +54,7 @@ export function SalesTab({ range }: { range: { from: string; to: string } }) {
   return (
     <div className={clsx("space-y-5 transition-opacity", isFetching && "opacity-70")}>
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Sales" value={String(now.count)} hint={<span>{now.perDay} a day · <Change now={now.count} before={before.count} /></span>} />
+        <Stat label="Sales" value={String(now.count)} hint={<span>{perDayText(now.perDay)} a day · <Change now={now.count} before={before.count} /></span>} />
         <Stat label="Customers pay" value={money(now.total)} hint={<Change now={now.total} before={before.total} />} />
         <Stat label="Average sale" value={money(now.average)} hint={<span>{now.unitsPerSale} units · <Change now={now.average} before={before.average} /></span>} />
         <Stat label="From lives" value={String(now.fromLive)} hint={`${money(now.liveTotal)} · ${now.delivered} delivered`} />
@@ -92,7 +98,7 @@ export function SalesTab({ range }: { range: { from: string; to: string } }) {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Section title="Days of the week" description={bestDay.total > 0 ? `Best day: ${bestDay.day}.` : undefined}>
-          <BarList items={report.weekdays.map((day) => ({ key: day.day, label: day.day, value: day.total, hint: `${day.count} sales` }))} format={money} empty="No sales in these dates." />
+          <BarList items={report.weekdays.map((day) => ({ key: day.day, label: day.day, value: day.total, hint: salesText(day.count) }))} format={money} empty="No sales in these dates." />
         </Section>
         <Section title="Hours of the day" description="Ethiopian time.">
           <Hours hours={report.hours} />
