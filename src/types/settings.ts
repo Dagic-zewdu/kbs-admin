@@ -19,6 +19,8 @@ export interface CompanySettings {
   hostessEnabled: boolean;
   /** ETB per unit for new supplier orders */
   hostessPrice: number;
+  /** Reports: percent of the net profit to pay the loans with */
+  loanPaymentPercent: number;
 }
 
 /** Settings change. applyLowStockToAll also sets every product's alert to defaultLowStockLevel */

@@ -57,7 +57,7 @@ export const navSections: NavSection[] = [
       { label: "Deliveries", href: "/deliveries", icon: MapPinned },
       { label: "Deliverers", href: "/deliverers", icon: Bike },
       { label: "Discounts", href: "/discounts", icon: Percent },
-      { label: "Reports", href: "/reports", icon: BarChart3, comingSoon: true },
+      { label: "Reports", href: "/reports", icon: BarChart3 },
     ],
   },
   {
