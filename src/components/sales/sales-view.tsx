@@ -120,7 +120,12 @@ export function SalesView() {
         {[
           { label: "Sales", value: result ? String(result.summary.sales) : "…" },
           { label: "Customers pay", value: result ? formatPrice(result.summary.total) : "…" },
-          { label: "Profit", value: result ? formatPrice(result.summary.profit) : "…", tone: result && result.summary.profit < 0 ? "red" : undefined },
+          {
+            label: "Profit (paid sales)",
+            value: result ? formatPrice(result.summary.profit) : "…",
+            tone: result && result.summary.profit < 0 ? "red" : undefined,
+            hint: result?.summary.profitWaiting ? `+ ${formatPrice(result.summary.profitWaiting)} when the rest is paid` : undefined,
+          },
           {
             label: result?.summary.toRefund ? "Left to collect · to refund" : "Left to collect",
             value: result ? (result.summary.toRefund ? `${formatPrice(result.summary.left)} · ${formatPrice(result.summary.toRefund)}` : formatPrice(result.summary.left)) : "…",
@@ -130,6 +135,7 @@ export function SalesView() {
           <div key={item.label} className="rounded-xl border border-gray-200 bg-white p-4">
             <dt className="text-xs text-gray-500">{item.label}</dt>
             <dd className={clsx("mt-1 text-lg font-semibold", item.tone === "red" ? "text-red-700" : item.tone === "amber" ? "text-amber-800" : "text-gray-900")}>{item.value}</dd>
+            {"hint" in item && item.hint && <dd className="mt-0.5 text-xs text-gray-500">{item.hint}</dd>}
           </div>
         ))}
       </dl>

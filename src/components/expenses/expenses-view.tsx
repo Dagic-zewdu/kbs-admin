@@ -135,7 +135,7 @@ export function ExpensesView() {
       </div>
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Sales profit" value={profit ? formatPrice(profit.salesProfit) : "…"} hint={profit ? `${profit.sales} sale${profit.sales === 1 ? "" : "s"}` : undefined} />
+        <Stat label="Sales profit" value={profit ? formatPrice(profit.salesProfit) : "…"} hint={profit ? `${profit.sales} sale${profit.sales === 1 ? "" : "s"}${profit.profitWaiting ? ` · ${formatPrice(profit.profitWaiting)} waits for payment` : ""}` : undefined} />
         <Stat
           label="Expenses"
           value={profit ? formatPrice(profit.expenses) : "…"}

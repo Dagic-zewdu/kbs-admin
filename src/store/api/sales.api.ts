@@ -2,7 +2,7 @@ import type { ApiResponse, PaginatedResult } from "@/types/auth";
 import type { DeliveryStatus, ReturnReason, Sale, SaleInput, SaleListItem, SaleLookup, SalesQuery, SaleSummary } from "@/types/sale";
 import { baseApi } from "./base-api";
 
-export type SalesPage = PaginatedResult<SaleListItem> & { summary: { sales: number; total: number; profit: number; paid: number; left: number; toRefund: number; firstDay: string | null } };
+export type SalesPage = PaginatedResult<SaleListItem> & { summary: { sales: number; total: number; profit: number; profitWaiting: number; paid: number; left: number; toRefund: number; firstDay: string | null } };
 export type DeliveriesPage = PaginatedResult<SaleSummary> & { counts: Record<DeliveryStatus, number> };
 type Refund = { amount: number; methodId: string; note: string | null };
 

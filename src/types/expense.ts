@@ -49,6 +49,7 @@ export interface NetProfit {
   to: string;
   sales: number;
   salesProfit: number;
+  profitWaiting: number;
   expenses: number;
   businessExpenses: number;
   ownerExpenses: number;

@@ -5,7 +5,10 @@ export interface DashboardMoney {
   sales: number;
   salesCount: number;
   unitsSold: number;
+  /** Of the sales paid in full */
   profit: number;
+  /** Of the sales not paid in full yet */
+  profitWaiting: number;
   expenses: number;
   businessExpenses: number;
   ownerExpenses: number;

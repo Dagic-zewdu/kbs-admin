@@ -148,7 +148,7 @@ function MoneyCards({ data }: { data: Dashboard }) {
         <Change now={now.sales} before={before.sales} />
       </Card>
       <Card label="Profit (from sales)" value={money(now.profit)} icon={TrendingUp} tone={now.profit < 0 ? "bad" : "default"}>
-        <p>{now.sales > 0 ? `${((now.profit / now.sales) * 100).toFixed(0)}% of sales` : "After cost and delivery"}</p>
+        <p>{now.profitWaiting ? `Paid sales only · ${money(now.profitWaiting)} when the rest is paid` : now.sales > 0 ? `${((now.profit / now.sales) * 100).toFixed(0)}% of sales` : "After cost and delivery"}</p>
         <Change now={now.profit} before={before.profit} />
       </Card>
       <Card label="Expenses" value={money(now.expenses)} icon={Receipt} href="/expenses">
