@@ -7,7 +7,7 @@ export const dashboardApi = baseApi.injectEndpoints({
     /** Every money change in the shop moves it, so it is fetched again after any of them */
     getDashboard: build.query<ApiResponse<Dashboard>, { from?: string; to?: string }>({
       query: ({ from, to }) => ({ url: "/admin/dashboard", params: { ...(from ? { from } : {}), ...(to ? { to } : {}) } }),
-      providesTags: ["Sales", "Expenses", "Tithe", "Inventory", "Products", "Suppliers", "Settings"],
+      providesTags: ["Sales", "Expenses", "Tithe", "Inventory", "Products", "Suppliers", "Settings", "Loans"],
     }),
   }),
 });

@@ -42,4 +42,6 @@ export interface Dashboard {
   stock: { units: number; costValue: number; sellValue: number; low: number; out: number; expiring: number; expiring6m: number; expired: number };
   customersOwe: { amount: number; sales: number };
   suppliersOwed: { amount: number; overdue: number };
+  /** What we owe the people who lent us money */
+  lendersOwed: { amount: number; lenders: number };
 }

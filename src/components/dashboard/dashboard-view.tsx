@@ -195,6 +195,13 @@ function StateCards({ data }: { data: Dashboard }) {
           We owe suppliers {money(data.suppliersOwed.amount)}
           {data.suppliersOwed.overdue > 0 && `, ${money(data.suppliersOwed.overdue)} late`}
         </p>
+        {data.lendersOwed.amount > 0 && (
+          <p>
+            <Link href="/loans" className="font-medium text-amber-700 hover:underline">
+              We owe lenders {money(data.lendersOwed.amount)}
+            </Link>
+          </p>
+        )}
       </Card>
     </div>
   );

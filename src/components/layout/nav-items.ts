@@ -5,6 +5,7 @@ import {
   Bike,
   Boxes,
   FolderTree,
+  HandCoins,
   Heart,
   LayoutDashboard,
   MapPinned,
@@ -64,6 +65,7 @@ export const navSections: NavSection[] = [
     items: [
       { label: "Expenses", href: "/expenses", icon: Wallet },
       { label: "Tithe (Asrat)", href: "/tithe", icon: Church },
+      { label: "Loans", href: "/loans", icon: HandCoins },
     ],
   },
   {
