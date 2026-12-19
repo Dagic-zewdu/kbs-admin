@@ -265,7 +265,9 @@ export function TitheView() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {result.items.map((day) => {
-                    const [label, style] = statusStyles[day.status];
+                    const [statusLabel, style] = statusStyles[day.status];
+                    // No tithe because of a loss, or because nothing paid was sold that day
+                    const label = day.status === "none" && day.profit >= 0 ? "No tithe" : statusLabel;
                     return (
                       <tr key={day.day}>
                         <td className="px-4 py-3 font-medium text-gray-900">{formatDay(day.day)}</td>
