@@ -9,7 +9,7 @@ import { Change, Loading, money, percentText, Section, Stat } from "./report-par
 
 const BLUE = "#257de0";
 const salesText = (count: number) => `${count} ${count === 1 ? "sale" : "sales"}`;
-const perDayText = (value: number) => (value >= 0.1 || value === 0 ? String(value) : "<0.1");
+const perDayText = (value: number) => (value >= 0.1 || value === 0 ? value.toLocaleString(undefined, { maximumFractionDigits: 1 }) : "<0.1");
 
 /** 24 small bars: when customers buy */
 function Hours({ hours }: { hours: { hour: number; count: number; total: number }[] }) {
