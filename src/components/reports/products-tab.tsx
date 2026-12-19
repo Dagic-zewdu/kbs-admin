@@ -28,6 +28,9 @@ const chip = (isOn: boolean) =>
     isOn ? "border-brand-600 bg-brand-600 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-brand-300",
   );
 
+/** 2.3 a day, or "<0.1" for slow ones */
+const perDayText = (value: number) => (value >= 0.1 ? value.toLocaleString(undefined, { maximumFractionDigits: 1 }) : value > 0 ? "<0.1" : "0");
+
 const Name = ({ row }: { row: ProductReportRow }) => (
   <Link href={`/products/${row.productId}`} className="font-medium text-gray-900 hover:text-brand-700 hover:underline">
     {productName(row)}
@@ -59,7 +62,7 @@ export function ProductsTab({ range }: { range: { from: string; to: string } }) 
                 <span className="min-w-0">
                   <Name row={row} />
                   <span className="block text-xs text-gray-500">
-                    {row.perDay} a day · {row.stock} left
+                    {perDayText(row.perDay)} a day · {row.stock} left
                   </span>
                 </span>
                 <span className="shrink-0 font-semibold text-amber-800">{row.daysOfStock === 0 ? "Out now" : `${row.daysOfStock} ${row.daysOfStock === 1 ? "day" : "days"} left`}</span>
@@ -92,7 +95,7 @@ export function ProductsTab({ range }: { range: { from: string; to: string } }) 
                       <Name row={row} />
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{row.units}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{row.perDay}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{perDayText(row.perDay)}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{row.stock}</td>
                     <td className={clsx("px-3 py-2.5 text-right tabular-nums", row.daysOfStock !== null && row.daysOfStock <= 7 && "font-semibold text-amber-800")}>{row.daysOfStock ?? "—"}</td>
                     <td className={clsx("px-3 py-2.5 text-right whitespace-nowrap tabular-nums sm:px-4", row.profit < 0 ? "text-red-700" : "text-emerald-700")}>
