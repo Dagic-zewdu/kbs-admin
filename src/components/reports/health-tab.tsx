@@ -23,7 +23,15 @@ const verdictOf = (now: ReportMoney, before: ReportMoney) => {
     now.netProfit < 0
       ? { tone: "bad" as const, icon: AlertTriangle, title: "Losing money", text: `Expenses are more than the profit of the paid sales by ${money(-now.netProfit)}.` }
       : change >= 10
-        ? { tone: "good" as const, icon: TrendingUp, title: "Growing", text: `Net profit is ${money(now.netProfit)}, ${Math.round(change)}% more than the period before.` }
+        ? {
+            tone: "good" as const,
+            icon: TrendingUp,
+            title: "Growing",
+            text:
+              before.netProfit > 0
+                ? `Net profit is ${money(now.netProfit)}, ${Math.round(change)}% more than the period before.`
+                : `Net profit is ${money(now.netProfit)}; the period before had ${before.netProfit < 0 ? `a loss of ${money(-before.netProfit)}` : "none"}.`,
+          }
         : change <= -10
           ? { tone: "warn" as const, icon: TrendingDown, title: "Falling", text: `Net profit is ${money(now.netProfit)}, ${Math.round(-change)}% less than the period before.` }
           : { tone: "steady" as const, icon: Minus, title: "Steady", text: `Net profit is ${money(now.netProfit)}, about the same as the period before.` };
